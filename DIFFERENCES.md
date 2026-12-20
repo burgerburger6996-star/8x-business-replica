@@ -216,3 +216,31 @@ pill heights, type tokens, the FAQ height, Amara's photo scrim, slider
 fills and phone stacking details. The wave's mid-morph still looks
 scattered in a frozen frame, and the blob's ridges are a touch more
 regular than theirs.
+
+## Orbit speed and the final check, 2026-12-20 late
+
+The orbit now runs faster than the original on purpose, at the user's
+request. We measured theirs at about half a degree a second, which is
+faithful and also reads as a still image, so the ring turns at 2.5
+degrees a second instead: a revolution in a little over two minutes,
+clearly alive without becoming a carousel. This is a deliberate choice
+to frame at submission, not a fidelity miss. The idle speed also
+integrates a frame at a time now, because the old code multiplied total
+elapsed idle by the dolly factor and would have unwound the whole
+rotation backwards the moment someone scrolled. Step poses never
+depended on the idle angle, so the steps always start on the first card,
+and while the camera is moving only the front step card stays visible,
+which keeps the transition clean from any angle the orbit had reached.
+
+A final check covered both pages at desktop and phone width with real
+interactions: chart tooltips snapped to the verified points and reset
+on leave, filters, FAQ, rate sliders, both dropdowns, the page toggle,
+dot morphs, the WebGL fallback with WebGL disabled, and zero horizontal
+overflow at 390 by 844. No JavaScript errors; the only console errors
+were this environment having no external network for Google Fonts and
+the live 8x images, which fall back as designed. The other page's hero
+portrait now prefetches while the current page is idle, since that was
+the one asset a toggle navigation fetched cold. Performance couldn't be
+judged here because headless Chrome renders WebGL in software at under a
+frame a second, so the live site on real hardware is the honest test,
+and mobile still hasn't been seen on a real phone.

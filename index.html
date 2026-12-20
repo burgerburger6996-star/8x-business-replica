@@ -14,6 +14,17 @@
       hero.href = location.pathname.replace(/\/+$/, '') === '/creator'
         ? '/generated/hero-karan.webp' : '/generated/hero.webp';
       document.head.appendChild(hero);
+      // The other page's portrait is the one asset a toggle navigation
+      // has to fetch cold, which is what left /creator's centre empty
+      // for a beat on the live check. Prefetch it once this page is
+      // idle, so switching pages never waits on it.
+      var other = hero.href.indexOf('karan') > -1
+        ? '/generated/hero.webp' : '/generated/hero-karan.webp';
+      addEventListener('load', function () {
+        var go = function () { var i = new Image(); i.src = other; };
+        if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 3000 });
+        else setTimeout(go, 1500);
+      });
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
