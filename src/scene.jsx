@@ -125,8 +125,7 @@ export default function Scene({ cfg }) {
         });
     if (!glFailed && !renderer) { setGlFailed(true); return; }
 
-    let raf, shown = 0, last = performance.now();
-    const t0 = performance.now();
+    let raf, shown = 0, last = performance.now(), idle = 0;
     const tick = (now) => {
       const el = wrap.current;
       if (el) {
@@ -271,9 +270,18 @@ export default function Scene({ cfg }) {
           node.style.visibility = o < 0.01 ? 'hidden' : 'visible';
         });
 
-        /* Idle rotation is very slow, about half a degree a second, and it
-           blends out as the camera dollies in. The steps don't idle. */
-        const idle = ((now - t0) / 1000) * 0.55 * D2R * (1 - dolly);
+        /* The original idles at about half a degree a second, which is
+           faithful and also reads as a still image, so at the user's
+           request the ring runs at 2.5 degrees a second instead: a
+           revolution in a little over two minutes, visibly alive
+           without turning into a carousel. The speed is integrated a
+           frame at a time with the dolly factor on each increment. The
+           old code multiplied total elapsed idle by (1 - dolly), which
+           unwound every degree the ring had turned the moment someone
+           scrolled, and a faster orbit would have made that spin back
+           obvious. Now the ring just stops idling as the camera goes
+           in. dt is capped, so a background tab can't jump the ring. */
+        idle += (dt / 1000) * 2.5 * D2R * (1 - dolly);
         /* Portrait first, ring after a short delay, the order the
            original loads in. Timing from the portrait's own load means
            a slow image can't leave the ring orbiting an empty centre. */
