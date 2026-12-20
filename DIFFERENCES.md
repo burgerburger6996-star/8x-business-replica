@@ -188,3 +188,31 @@ loaded and scrolled their full height with zero console errors.
 this folder needs no settings and no environment variables. Local assets go
 through Vite's base URL rather than absolute paths, and everything else is
 an external URL, so nothing in the build depends on this machine.
+
+## Quality round, 2026-12-20 evening: WebGL glass, dots, QA
+
+The scene difference above is now mostly history. The ring is raw WebGL
+with no new dependency: curved slabs with thickness and a bevelled rim,
+a fragment shader that refracts a render target of the gradient and
+portrait so her neck and shoulders genuinely bend through the front
+cards, Fresnel edges, a specular that rolls as slabs turn, and depth
+dimming at the back. Card faces are canvas textures drawn after the
+fonts load. Phones get a cheaper shader path and smaller targets, and
+the old DOM ring remains as the fallback when WebGL is unavailable.
+The verified orbit geometry, scroll mapping, eight cards and full-size
+steps did not change. What still differs: the shader is our reading of
+their glass rather than their lighting model, so rim brightness and
+refraction strength are close rather than identical, and the hero
+portraits are still generated stand-ins.
+
+The dashboard dots are canvas now. Who it reached is a dense
+fingerprint-like flow with three avatars on it, morphing to a wider map
+shape; Demo requests is a dotted wave surface with perspective that
+gathers into columns. The dashboard grid also follows the reference,
+three roughly square cards across the bottom row with dark image tiles
+for Campaigns. A full quality pass fixed reveal and hover transitions
+that a duplicate CSS rule had been cancelling, filter remounts, header
+pill heights, type tokens, the FAQ height, Amara's photo scrim, slider
+fills and phone stacking details. The wave's mid-morph still looks
+scattered in a frozen frame, and the blob's ridges are a touch more
+regular than theirs.
