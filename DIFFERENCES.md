@@ -19,11 +19,26 @@ people and their generated portraits are gone from the code and from disk.
   small numbers and dates. Lime Booked and Live pills and the lime Approved
   tick, black CTAs, and a gradient that deepens to dark indigo through the
   final section and footer.
-- Ten glass slabs in the verified ring order on a tilted ellipse, one
-  revolution in about 150 seconds, passing in front of and behind the
-  portrait with depth blur. The steps zoom into that same ring and
-  scroll-rotate it through the five verified arrangements, and the step
-  copy fades with scroll position rather than on a timer.
+- One continuous 3D scene from the hero through the five steps, rebuilt
+  from ANIMATION.md. Ten curved translucent slabs sit on a tilted
+  cylinder around the portrait, each one bent from vertical slices so the
+  edges bow and the text compresses sideways at the sides of the ring.
+  Idle rotation runs at about half a degree a second in the hero only.
+  Scroll fades the hero copy in place, sinks the portrait, dollies the
+  camera into that same ring, then rotates it 36 degrees per step while
+  the copy crossfades in place on the right. There is no section line
+  anywhere in it.
+- The dashboard cursor work: the area chart tooltip snaps to days with a
+  dotted guide, a ring marker and a highlighted column, and it resets to
+  Thu 14 May when the cursor leaves. Who it reached morphs between a
+  dotted circle and a blob with a tooltip, and Demo requests gathers from
+  a dotted wave into columns, both on their own cycle. Small hovers match
+  the review, and nothing was invented: no magnetic buttons, no shine,
+  no mouse parallax.
+- The creators page at /creator as a real separate page, with the toggle
+  navigating both ways. It reuses the scene, the dashboard widgets, the
+  FAQ, Two sides, the fan and the footer, and the rate sliders drive a
+  live dot matrix that fills column by column.
 - The lavender dashboard with its dark hero card over launch.webp, dotted
   area chart, portrait tiles, dotted circle and dotted wave. Lavender and
   indigo Run it cards with three and five avatars. All six FAQ visuals,
@@ -32,24 +47,28 @@ people and their generated portraits are gone from the code and from disk.
 
 ## Known differences
 
-1. The hero is still the biggest one. The original is a prerendered video
-   or canvas with lit 3D slabs and a cut out portrait. This build uses DOM
-   glass slabs with bevel shading and depth blur, so they read as thick
-   panels rather than truly lit objects, and the curvature is faked with
-   gradients. The portrait is generated to the corrected description (eyes
-   closed, hair in a bun, black top, purple rim light) with the backdrop
-   keyed out, so she's a real cut out, but she isn't the original Riya and
-   her proportions run a little closer than the measured head and shoulders.
+1. The scene is still the biggest one. The original is canvas or WebGL
+   with lit glass, refraction and soft shadows that DOM transforms can't
+   reproduce exactly. The slabs here are genuinely curved and translucent,
+   the camera really does dolly into the same ring, and the geometry
+   follows the measurements, but the glass doesn't refract the portrait
+   behind it, the bevels are shading rather than light, and faint slice
+   seams can show on the largest step slab. The five slabs that don't
+   carry a step sweep past the camera during the dolly rather than staying
+   in the ring, which is a staging choice the review couldn't settle.
+   Both hero portraits are generated with the backdrop keyed out, so
+   neither Riya nor Karan is the original person.
 2. Fonts are a visual match, not the original files. Anton, Inter and
    JetBrains Mono sit in `:root` in styles.css, so swapping them is one edit.
 3. Platforms for Sofia, Amara, Priya and Tomasz follow the earlier reading.
    The second pass verified their names, roles and portraits but not which
    platform each one sits on, so the LinkedIn and X filters could be off by
    a person. The category filters are verified.
-4. Motion timings were observed, not read from code. The 150 second orbit is
-   an estimate from a 30 second watch, the hero load-in approximates the
-   reflow with transforms rather than a true FLIP, and the dashboard doesn't
-   count up, which does match what the second pass saw.
+4. Motion timings were observed, not read from code. The idle orbit rate of about
+   half a degree a second is an estimate, the hero load-in is a simple
+   rise and fade because the review found no subcopy above the fold, the
+   dashboard morph cycles are estimated at 8 to 12 seconds, and the
+   dashboard doesn't count up, which does match what the review saw.
 5. Logos and brand wordmarks are recreated type and SVG, since the
    originals are inline SVG with no URL. They won't be letter perfect.
 6. Links point at sections on the page rather than real flows, and Add to
@@ -68,8 +87,10 @@ Sourced from the live site and loaded first whenever there's a network:
 - Dashboard images `/orchid/dash2/launch.webp`, `roundtable.webp` and
   `benchmark.webp`, including the launch crop on the ring's city slab.
 
-Generated: the hero portrait only, in `public/generated/hero.webp`, because
-no real file exists for it.
+Generated: the two hero portraits, `public/generated/hero.webp` and
+`public/generated/hero-karan.webp`, because both belong to the
+prerendered scene and no real file exists for either. Karan's dashboard
+card and avatar load his real portraits from the live site first.
 
 Recreated as SVG or type: the 8x BUSINESS logo, the dashboard mini logo,
 the four brand wordmarks, LinkedIn and X glyphs, slab icons, chevrons,
@@ -88,18 +109,20 @@ from the deployed page, not from the screenshots.
 
 ## Checks run
 
-I built it, served the production build and screenshotted every section at
-1920 by 959 three times, comparing against SPEC.md plus CORRECTIONS.md each
-time. The first pass caught the portrait swallowing the badge, the dashboard
-charts letterboxing inside their cards, the step chart slab running too
-tall and the FAQ cards floating small in a tall frame. The second pass
-confirmed those fixes, and the third took the final set after one last hero
-adjustment.
+I built it, served the production build and screenshotted it at 1920 by
+959 in several rounds, comparing against ANIMATION.md each time. The first
+round caught the ring starting in the wrong place, the step slab pushed off
+the left edge by the perspective, and the badge sitting at the edge of the
+page. Later rounds fixed the portrait size, the city slab covering her
+chin, the step slab running too tall, and slice seams striping the glass.
+The final set in `screenshots/final-*.png` covers the hero, the transition,
+steps 1, 2 and 5, the dashboard, and the creators hero, step, brands,
+rate and FAQ.
 
-Interaction checks ran in the browser on every pass: all six filters return
-exactly the verified people, Save marks one card, the FAQ stays single-open
-through all six questions, and both dropdowns open on hover. Zero console
-errors, zero broken images and no horizontal overflow at 1920px.
+Interaction checks: a synthetic cursor move across the dashboard chart
+snapped the tooltip and guide to the last day, and setting the rate
+sliders to $900 and 8 posts gave $7,200 with 72 dots lit. Both pages
+loaded and scrolled their full height with zero console errors.
 
 ## Deploying
 
