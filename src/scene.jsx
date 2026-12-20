@@ -17,7 +17,7 @@ export const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 export const seg = (s, a, b) => clamp((s - a) / (b - a));
 const D2R = Math.PI / 180;
 export const T = (id, icon, top, sub, extra = {}) =>
-  ({ id, kind: 'text', icon, top, sub, w: 382, h: 168, ...extra });
+  ({ id, kind: 'text', icon, top, sub, w: 410, h: 150, ...extra });
 
 /* ---------- slab content ---------- */
 export function Skyline() {
@@ -48,7 +48,7 @@ function SlabFace({ slab }) {
         <span><small>{slab.label}</small><b className="slab-big">{slab.big}</b></span>
         <span className="slab-delta">{slab.delta}</span>
       </div>
-      <DottedChart w={slab.w - 52} h={slab.h * 0.36} pts={slab.pts || CLICK_PTS} peak={[0.62]} />
+      <DottedChart w={slab.w - 52} h={slab.h * 0.27} pts={slab.pts || CLICK_PTS} peak={[0.62]} />
       <div className="slab-chart-foot"><span>{slab.foot[0]}</span><b>{slab.foot[1]}</b><span>{slab.foot[2]}</span></div>
       <div className="slab-chart-stats">
         {slab.stats.map(([k, v]) => <span key={k}><small>{k}</small><b>{v}</b></span>)}
@@ -107,7 +107,7 @@ const HERO = { cx: 995, cy: 566, rx: 518, ry: 202, rz: 320 };
    front slab is large and flat at centre-left, the next one curved and
    cut by the bottom of the viewport, the previous small and blurred at
    the top. */
-const STEP = { cx: 498, cy: 508 };
+const STEP = { cx: 500, cy: 522 };
 
 function heroPose(theta) {
   const s = Math.sin(theta), c = Math.cos(theta);
@@ -123,18 +123,25 @@ function heroPose(theta) {
   };
 }
 function stepPose(d) {
-  /* d is the angle from the front slab, 36 degrees per step. */
+  /* d is the angle from the front slab, 36 degrees per step. The camera
+     sits a little further back than the first pass did, so the front slab
+     lands about 600 wide centred on x500 (measured 535-680) instead of
+     swelling towards the left edge, and the taller spacing puts the next
+     slab's lower edge past the bottom of the viewport. The previous slab
+     drops back, turns edge-on and fades faster as it exits at the top. */
   const s = Math.sin(d), c = Math.cos(d);
   const behind = d < 0;
   return {
-    x: STEP.cx + s * 74 - (1 - c) * 60,
-    y: STEP.cy + s * 560,
-    z: 545 * c - (behind ? 300 * Math.abs(s) : 60 * Math.abs(s)) - (1 - c) * 120,
+    x: STEP.cx + s * 62 - (1 - c) * 46,
+    y: STEP.cy + s * 648,
+    z: 500 * c - (behind ? 400 * Math.abs(s) : 55 * Math.abs(s)) - (1 - c) * 110,
     ry: s * -13,
-    rx: s * 46,
+    rx: s * (behind ? 62 : 48),
     rz: s * -6,
-    o: clamp(1.25 - Math.abs(d) / (52 * D2R) * 0.85),
-    b: behind ? Math.abs(s) * 5 : Math.abs(s) * 1.6,
+    o: behind
+      ? clamp(1.12 - Math.abs(d) / (52 * D2R) * 1.08)
+      : clamp(1.25 - Math.abs(d) / (52 * D2R) * 0.85),
+    b: behind ? Math.abs(s) * 6 : Math.abs(s) * 1.6,
   };
 }
 
@@ -142,7 +149,8 @@ export default function Scene({ cfg }) {
   const wrap = useRef(null), stage = useRef(null), portrait = useRef(null);
   const heroCopy = useRef(null), heroCtas = useRef(null), brands = useRef(null);
   const rail = useRef(null), line = useRef(null), railItems = useRef([]);
-  const slabs = useRef([]), copies = useRef([]);
+  const slabs = useRef([]), copies = useRef([]), slabLayers = useRef([]);
+  const portraitAt = useRef(null);
 
   useEffect(() => {
     let raf, shown = 0;
@@ -171,6 +179,23 @@ export default function Scene({ cfg }) {
         const dolly = ease(seg(p, 0.18, 0.98));
         const stepPos = clamp(p - 1, 0, 4);
         const copyIn = seg(p, 0.82, 1.05);
+        /* Once the camera is inside the ring, the slab layer is masked
+           above the rail. The outgoing slab fades out under the rail
+           labels instead of sitting blurred behind the header, which is
+           how the original reads. The mask is gone in the hero. */
+        {
+          const top = lerp(-80, 318, ease(seg(p, 0.62, 1.0)));
+          const a = oy + top * k, b = oy + (top + 26) * k;
+          const m = `linear-gradient(to bottom, transparent ${a.toFixed(1)}px, black ${b.toFixed(1)}px)`;
+          slabLayers.current.forEach(layer => {
+            if (!layer) return;
+            layer.style.webkitMaskImage = m;
+            layer.style.maskImage = m;
+            layer.style.perspective = `${1500 * k}px`;
+          });
+        }
+        if (portraitAt.current === null && portrait.current?.complete && portrait.current.naturalWidth)
+          portraitAt.current = now;
 
         if (heroCopy.current) heroCopy.current.style.opacity = copyFade;
         if (heroCtas.current) heroCtas.current.style.opacity = copyFade;
@@ -200,7 +225,10 @@ export default function Scene({ cfg }) {
         /* Idle rotation is very slow, about half a degree a second, and it
            blends out as the camera dollies in. The steps don't idle. */
         const idle = ((now - t0) / 1000) * 0.55 * D2R * (1 - dolly);
-        const ringIn = clamp((now - t0 - 550) / 1200);
+        /* Portrait first, ring after a short delay, the order the
+           original loads in. Timing from the portrait's own load means
+           a slow image can't leave the ring orbiting an empty centre. */
+        const ringIn = portraitAt.current === null ? 0 : clamp((now - portraitAt.current - 420) / 1100);
         cfg.slabs.forEach((slab, i) => {
           const node = slabs.current[i]; if (!node) return;
           const theta = cfg.offset + idle + i * 36 * D2R;
@@ -208,13 +236,13 @@ export default function Scene({ cfg }) {
           let B;
           if (slab.step === undefined) {
             /* Slabs that don't carry a step sweep past the camera. */
-            B = { ...A, x: A.x + (A.x - HERO.cx) * 1.5, y: A.y + (A.y - HERO.cy) * 1.3, z: A.z + 520, o: 0, b: 6 };
+            B = { ...A, x: A.x + (A.x - HERO.cx) * 1.5, y: A.y + (A.y - HERO.cy) * 1.3, z: A.z + 250, o: 0, b: 6 };
           } else {
             B = stepPose((slab.step - stepPos) * 36 * D2R);
-            if (slab.kind === 'chart') B = { ...B, y: B.y + 26 };
+            if (slab.kind === 'chart') B = { ...B, y: B.y + 24 };
           }
           const m = (key) => lerp(A[key], B[key], dolly);
-          const o = m('o') * ringIn * (slab.step === undefined ? 1 - seg(dolly, 0.35, 0.9) : 1);
+          const o = m('o') * ringIn * (slab.step === undefined ? 1 - seg(dolly, 0.22, 0.72) : 1);
           const f = 1500 / (1500 - m('z'));
           const px = 998 + (m('x') - 998) / f, py = 499 + (m('y') - 499) / f;
           node.style.transform =
@@ -222,7 +250,12 @@ export default function Scene({ cfg }) {
             `rotateX(${m('rx')}deg) rotateY(${m('ry')}deg) rotateZ(${m('rz')}deg) scale(${k})`;
           node.style.setProperty('--o', o.toFixed(3));
           node.style.setProperty('--blur', `${(m('b') * k).toFixed(2)}px`);
-          node.style.zIndex = m('z') > 40 ? 6 : 3;
+          /* Two layers, one either side of the portrait, because a
+             single masked layer can't interleave with it. A slab only
+             changes layer when it crosses the portrait's depth. */
+          const layer = slabLayers.current[m('z') > 40 ? 1 : 0];
+          if (layer && node.parentNode !== layer) layer.appendChild(node);
+          node.style.zIndex = Math.round(1000 + m('z'));
           node.style.visibility = o < 0.01 ? 'hidden' : 'visible';
         });
       }
@@ -242,12 +275,17 @@ export default function Scene({ cfg }) {
             <h1 className="display scene-h1">{cfg.headline}</h1>
           </div>
           <img className="scene-portrait" ref={portrait} src={cfg.portrait.src} alt=""
+            fetchPriority="high" decoding="sync"
+            onLoad={() => { if (portraitAt.current === null) portraitAt.current = performance.now(); }}
             style={{ width: cfg.portrait.w }} />
-          {cfg.slabs.map((slab, i) => (
-            <div key={slab.id} className="slab-slot" ref={el => slabs.current[i] = el}>
-              <CurvedSlab slab={slab} />
-            </div>
-          ))}
+          <div className="slab-layer back" ref={el => slabLayers.current[0] = el}>
+            {cfg.slabs.map((slab, i) => (
+              <div key={slab.id} className="slab-slot" ref={el => slabs.current[i] = el}>
+                <CurvedSlab slab={slab} />
+              </div>
+            ))}
+          </div>
+          <div className="slab-layer front" ref={el => slabLayers.current[1] = el} />
           <div className="design hero-ctas-wrap" ref={heroCtas}>
             <div className="ctas">
               <a className="btn dark" href={cfg.ctas[0][1]}>{cfg.ctas[0][0]}</a>

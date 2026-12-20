@@ -213,7 +213,7 @@ const BRAND_SCENE = {
   slabs: [
     T('booked', 'calendar', 'Booked', 'Creator confirmed', { step: 1 }),
     T('reach', 'people', '+48K reach', 'This week'),
-    { id: 'chart', kind: 'chart', w: 364, h: 318, step: 4, label: 'Link clicks, this week', big: '1,284', delta: '+18%',
+    { id: 'chart', kind: 'chart', w: 382, h: 262, step: 4, label: 'Link clicks, this week', big: '1,284', delta: '+18%',
       foot: ['12 May', 'Thu 14 May · 312 clicks', '18 May'],
       stats: [['People reached', '48,210'], ['Demo requests', '37'], ['Posts live', '3']] },
     T('liveX', 'x', 'Live on X', 'Posted at 12:30'),

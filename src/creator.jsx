@@ -60,15 +60,20 @@ const CREATOR_SCENE = {
   badge: 'For B2B creators on LinkedIn and X',
   headline: 'Get paid to post.',
   brands: false,
-  offset: 28 * Math.PI / 180,
-  portrait: { src: `${import.meta.env.BASE_URL}generated/hero-karan.webp`, x: 724, y: 258, w: 536 },
+  /* Minus 2 degrees, not the brands 28: at 28 the city slab started parked
+     dead centre in front of Karan's torso. Here $480 paid carries the
+     front and the city sits off to his left. The portrait is sized so
+     its bottom runs past the viewport, since this page has no brands
+     bar to cut it. */
+  offset: -2 * Math.PI / 180,
+  portrait: { src: `${import.meta.env.BASE_URL}generated/hero-karan.webp`, x: 668, y: 236, w: 648 },
   ctas: [['Join as a creator', '#rate'], ['See how it works', '#steps']],
   railTitle: 'How you get paid',
   sample: 'Sample creator',
   slabs: [
     T('paid', 'tick', '$480 paid', 'Northwind Analytics'),
     T('linked', 'people', 'Accounts linked', 'LinkedIn and X', { step: 0 }),
-    { id: 'earned', kind: 'chart', w: 364, h: 318, step: 4, label: 'Earned, this month', big: '$1,920', delta: '+$480',
+    { id: 'earned', kind: 'chart', w: 382, h: 262, step: 4, label: 'Earned, this month', big: '$1,920', delta: '+$480',
       foot: ['1 May', 'Tue 12 May · $480', '30 May'],
       stats: [['People reached', '32,760'], ['Link clicks', '412'], ['Posts live', '4']] },
     T('liveX', 'x', 'Live on X', 'Posted at 12:30'),

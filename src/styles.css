@@ -120,12 +120,13 @@ img{display:block}
 .slab-chart{width:410px;padding:24px 26px 18px}
 .slab-chart-head{display:flex;justify-content:space-between;align-items:flex-start}
 .slab-chart-head small{display:block;color:var(--muted);font-size:13.5px}
-.slab-big{font-family:var(--display);font-size:42px;line-height:1;letter-spacing:.01em}
+.slab-big{font-family:var(--display);font-size:38px;line-height:1;letter-spacing:.01em}
 .slab-delta{font-family:var(--mono);font-size:13px;font-weight:700;background:var(--lime);color:#16210A;padding:5px 10px;border-radius:999px}
-.slab-chart .dotted{margin-top:10px}
+.slab-chart .dotted{margin-top:6px}
+.chart-face .dotted{margin-top:6px}
 .slab-chart-foot{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-top:8px}
 .slab-chart-foot b{color:var(--ink)}
-.slab-chart-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;border-top:1px solid rgba(23,17,43,.1);margin-top:16px;padding-top:15px}
+.slab-chart-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;border-top:1px solid rgba(23,17,43,.1);margin-top:11px;padding-top:10px}
 .slab-chart-stats small{display:block;color:var(--muted);font-size:12px}
 .slab-chart-stats b{font-family:var(--display);font-size:26px;font-weight:400}
 .slab-photo{width:218px;height:262px;padding:7px;overflow:hidden}
@@ -429,7 +430,18 @@ footer nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:4p
   animation:heroH 1.6s cubic-bezier(.22,.61,.36,1) both}
 @keyframes heroH{0%{transform:translateY(46px);opacity:0}100%{transform:none;opacity:1}}
 .scene-portrait{position:absolute;left:0;top:0;z-index:4;transform-origin:0 0;will-change:transform;
-  filter:drop-shadow(0 26px 60px rgba(43,32,110,.32));animation:portraitIn .7s ease-out both}
+  filter:drop-shadow(0 26px 60px rgba(43,32,110,.32));
+  /* No fade-in: the portrait is the first thing on screen, the ring
+     follows it. The bottom few percent feather out so the cut-out's
+     straight edge never shows, on /creator especially, where there's
+     no brands bar to hide it. */
+  -webkit-mask-image:linear-gradient(to bottom,black 93%,transparent 100%);
+  mask-image:linear-gradient(to bottom,black 93%,transparent 100%)}
+/* The mask lives on this layer, so the perspective has to as well:
+   a mask flattens preserve-3d on an ancestor, but perspective on the
+   layer itself still applies to its children. */
+.slab-layer{position:absolute;inset:0;perspective:1500px;perspective-origin:52% 52%}
+.slab-layer.back{z-index:3}.slab-layer.front{z-index:6}
 .slab-slot{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;will-change:transform}
 .curved{position:relative;transform:translate(-50%,-50%);transform-style:preserve-3d}
 .curved .slice{position:absolute;left:50%;top:50%;overflow:hidden;transform-style:preserve-3d;
@@ -454,7 +466,7 @@ footer nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:4p
 .text-face{display:flex;align-items:center;gap:18px;padding:26px 30px}
 .text-face b{display:block;font-size:25px;letter-spacing:-.02em;line-height:1.12;font-weight:600}
 .text-face small{display:block;color:rgba(40,30,80,.62);font-size:15.5px;margin-top:5px}
-.chart-face{padding:24px 26px 16px}
+.chart-face{padding:18px 24px 12px}
 .photo-face{padding:7px}
 .photo-face>img,.photo-face .dash-img{width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:20px}
 .photo-face .skyline{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);border-radius:20px}
