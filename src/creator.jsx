@@ -60,12 +60,16 @@ const CREATOR_SCENE = {
   badge: 'For B2B creators on LinkedIn and X',
   headline: 'Get paid to post.',
   brands: false,
-  /* Minus 2 degrees, not the brands 28: at 28 the city slab started parked
-     dead centre in front of Karan's torso. Here $480 paid carries the
-     front and the city sits off to his left. The portrait is sized so
-     its bottom runs past the viewport, since this page has no brands
-     bar to cut it. */
-  offset: -2 * Math.PI / 180,
+  /* Minus 18 degrees, matching brands: $480 paid and Accounts linked
+     flank the front low, the earnings chart sits on his right at cheek
+     height, and nothing parks centre front across his face. The
+     portrait is sized so its bottom runs past the viewport, since this
+     page has no brands bar to cut it. */
+  offset: -18 * Math.PI / 180,
+  /* Centred on his face, which sits larger and lower than Riya's: nose
+     about x990, cheeks y560, chin y730, hair top y240. Slightly wider
+     and taller orbit to match his head and shoulders. */
+  orbit: { cx: 990, cy: 565, rx: 485, ry: 232, rz: 110, mobileCy: 0.640 },
   portrait: { src: `${import.meta.env.BASE_URL}generated/hero-karan.webp`, x: 668, y: 236, w: 648 },
   /* Phone frame: wider and lower than brands, since this cut-out is
      shorter and there is no brands bar to run it under. */
@@ -81,11 +85,9 @@ const CREATOR_SCENE = {
       stats: [['People reached', '32,760'], ['Link clicks', '412'], ['Posts live', '4']] },
     T('liveX', 'x', 'Live on X', 'Posted at 12:30'),
     T('live', 'plane', 'Your post is live', 'Posted at 9:00', { step: 3 }),
-    { id: 'daniel', kind: 'photo', who: 'daniel', w: 192, h: 234 },
-    { id: 'helen', kind: 'photo', who: 'helen', w: 192, h: 234 },
+    T('briefs', 'bars', '30 briefs received', 'Last 7 weeks'),
     T('approved', 'tick', 'Draft approved', 'Signed off by the brand', { step: 2 }),
     T('brief', 'doc', 'New brief', 'Northwind Analytics · $480', { step: 1 }),
-    { id: 'city', kind: 'city', w: 178, h: 218 },
   ],
   steps: STEPS_C.map(([rail, h, intro], i) => ({ rail, h, intro, card: <StepCardC n={i} /> })),
 };

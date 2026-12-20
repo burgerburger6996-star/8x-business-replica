@@ -5,9 +5,9 @@ import { byId } from './data.js';
 /* One continuous 3D scene, hero through the five steps.
    The original draws the portrait and the glass ring in canvas or WebGL,
    which can't be extracted, so this matches it with real 3D transforms.
-   Ten curved slabs sit on a tilted cylinder around the portrait. Scroll
+   Eight curved slabs sit on a tilted cylinder around the portrait. Scroll
    fades the hero copy in place, sinks the portrait, dollies the camera
-   into that same ring, then rotates it 36 degrees per step while the copy
+   into that same ring, then rotates it 45 degrees per step while the copy
    crossfades on the right. Geometry is in design pixels at 1920x959 and
    scaled to the viewport, so the numbers below are the measured ones. */
 
@@ -99,38 +99,33 @@ function CurvedSlab({ slab }) {
 }
 
 /* ---------- the scene ---------- */
-/* Measured hero ring: ellipse 1140x610 including the slabs, centre
-   995,560, front slab 390-480 wide. Those numbers can't all hold at
-   once in DOM, and trying to hold them is what made the front slabs sit
-   on top of each other. Ten slabs 36 degrees apart put neighbouring
-   centres about 305px apart horizontally at the front, while a 410px
-   slab at z320 projects to about 510px wide through the perspective,
-   so Booked, +48K reach and the chart were bound to collide whatever
-   the layering did. The sides collided too, vertically: neighbouring
-   centres there are only about 125px apart in y, less than a slab is
-   tall. The original is WebGL with a longer lens and genuinely lit
-   glass, so its measured projection doesn't reproduce from the same
-   radii here.
+/* The orbit is centred on the face, not on the page. The no-overlap
+   round widened the ring to rx 640, ry 260 and added a spread curve
+   that pushed centres away from the sides, which cleared the gaps but
+   left the cards scattered: side cards stacked near the page edges,
+   the top of the ring behind the headline, the front card at her
+   chest. The user called that out himself. This round pulls the
+   ellipse back in around her head and shoulders and drops the spread
+   curve entirely, so the centres trace one true ellipse again. Back
+   cards pass behind her hair, side cards sit at cheek height and
+   curve around her, the front card crosses below her chin.
 
-   No-overlap wins, and this is the trade-off. The cylinder is wider
-   and taller (rx 640, ry 260 against a measured ellipse that implies
-   roughly 500 and 225), the depth is halved so perspective stops
-   inflating the front, and slabs carry a hero-only scale by kind that
-   the dolly restores to full size for the steps, so the steps keep
-   their measured slab. The spread curve below pushes centres away
-   from the front, back and sides, where neighbours bunch up. Checked
-   by projecting every slab outline through a full revolution: no pair
-   overlaps at any angle, and the front text slab lands about 362x138,
-   a little under the measured 390-480. */
-const HERO = { cx: 995, cy: 560, rx: 640, ry: 260, rz: 150 };
-/* (v - a*v^3)/(1-a) keeps the extremes where they were while moving
-   intermediate centres outward, which is exactly where the gaps were
-   missing. */
-const SPREAD = 0.14;
-const spread = (v) => (v - SPREAD * v ** 3) / (1 - SPREAD);
-/* Tall slabs need the most help, since the sides collide vertically. */
-const heroScale = (slab) => slab.kind === 'chart' ? 0.57
-  : slab.kind === 'text' ? 0.81 : 0.68;
+   Two things make a tight orbit and clear gaps compatible now. The
+   ring carries eight slabs at 45 degrees instead of ten at 36, since
+   the user asked for the tall photo tiles (Daniel, Helen, the city)
+   to leave and one text tag to take their place, and card size rather
+   than ring radius absorbs what spacing is left. Each page passes its
+   own centre and radii in cfg.orbit, because Karan's cut-out sits
+   larger and lower than Riya's. Depth stays shallow (rz 110) so
+   perspective doesn't inflate the front, and the slabs turn a little
+   further at the sides (56 degrees) so they read as tangent to the
+   orbit. Hero-only scales by kind still apply, and the dolly restores
+   full size for the steps. Checked by projecting every slab outline,
+   curved slices and slab back included, through a full revolution in
+   2 degree steps: no pair overlaps at any angle, on either page, on
+   desktop or phone. */
+const HERO = { cx: 1000, cy: 552, rx: 470, ry: 225, rz: 110 };
+const heroScale = (slab) => slab.kind === 'chart' ? 0.50 : 0.78;
 /* Steps: the camera sits inside the ring looking at the left half. The
    front slab is large and flat at centre-left, the next one curved and
    cut by the bottom of the viewport, the previous small and blurred at
@@ -145,18 +140,23 @@ const STEP = { cx: 500, cy: 522 };
    copy underneath, so all three fit one phone screen. Poses carry a
    scale (sc) so slabs can grow as the camera dollies in. Desktop poses
    set sc to the design scale and map exactly as before. */
-/* 0.31, not 0.40: at 0.40 the phone front slabs still touched even
-   after the desktop spread curve, since a 390px frame gives the ring
-   far less room than the slab width wants. */
-const heroSc = (vw) => clamp(vw / 390 * 0.31, 0.25, 0.46);
+/* 0.36: eight slabs at 45 degrees give the phone ring room the old
+   ten never had, so the cards can come back up a little while the
+   orbit tightens around her face. */
+const heroSc = (vw) => clamp(vw / 390 * 0.36, 0.28, 0.50);
 const stepSc = (vw) => clamp(vw / 390 * 0.54, 0.44, 0.70);
-function heroPoseMobile(theta, vw, vh) {
+function heroPoseMobile(theta, vw, vh, orbit) {
   const s = Math.sin(theta), c = Math.cos(theta);
+  /* Same rule as desktop: one true ellipse centred on the face. The
+     phone portrait is much larger in frame, so the orbit hugs her
+     cheeks with the front card below her chin and the back cards
+     behind her hair. cy and the radii scale with the frame, with the
+     per-page nudge from cfg.orbit.mobileCy. */
   return {
-    x: vw / 2 + spread(s) * Math.min(vw * 0.47, 215),
-    y: vh * 0.66 + spread(c) * Math.min(vh * 0.20, 180) + s * 5,
-    z: c * 70,
-    ry: s * 62, rx: c * 15 - 4, rz: s * -3,
+    x: vw / 2 + s * Math.min(vw * 0.45, 195),
+    y: vh * (orbit.mobileCy ?? 0.605) + c * Math.min(vh * 0.172, 160) + s * 5,
+    z: c * 60,
+    ry: s * 56, rx: c * 15 - 4, rz: s * -3,
     o: 0.78 + (c + 1) / 2 * 0.22,
     b: Math.max(0, 0.1 - c) * 2.6,
     sc: heroSc(vw),
@@ -166,11 +166,11 @@ function stepPoseMobile(d, vw, vh) {
   const s = Math.sin(d), c = Math.cos(d);
   const behind = d < 0;
   const cy = clamp(vh * 0.282, 180, 252);
-  const spacing = clamp(vh * 0.31, 205, 275);
+  const spacing = clamp(vh * 0.258, 170, 229); /* 45 degree steps: sin36/sin45 of the old spacing */
   /* Non-front slabs fade harder than on desktop: the next slab sits
      behind the step copy on a phone, and at desktop opacity it fights
      the headline. The front slab is untouched. */
-  const fade = 1 - 0.45 * Math.min(1, Math.abs(s) / 0.588);
+  const fade = 1 - 0.45 * Math.min(1, Math.abs(s) / 0.707);
   return {
     x: vw / 2 + s * 24 - (1 - c) * 18,
     y: cy + s * spacing,
@@ -179,8 +179,8 @@ function stepPoseMobile(d, vw, vh) {
     rx: s * (behind ? 62 : 48),
     rz: s * -6,
     o: (behind
-      ? clamp(1.12 - Math.abs(d) / (52 * D2R) * 1.08)
-      : clamp(1.25 - Math.abs(d) / (52 * D2R) * 0.85)) * fade,
+      ? clamp(1.12 - Math.abs(d) / (65 * D2R) * 1.08)
+      : clamp(1.25 - Math.abs(d) / (65 * D2R) * 0.85)) * fade,
     b: behind ? Math.abs(s) * 6 : Math.abs(s) * 1.6,
     /* Shorter phones get a smaller slab so rail, slab and copy stack
        still fits one screen. */
@@ -188,13 +188,13 @@ function stepPoseMobile(d, vw, vh) {
   };
 }
 
-function heroPose(theta) {
+function heroPose(theta, orbit) {
   const s = Math.sin(theta), c = Math.cos(theta);
   return {
-    x: HERO.cx + spread(s) * HERO.rx,
-    y: HERO.cy + spread(c) * HERO.ry + s * 6,
-    z: c * HERO.rz,
-    ry: s * 62,
+    x: orbit.cx + s * orbit.rx,
+    y: orbit.cy + c * orbit.ry + s * 6,
+    z: c * orbit.rz,
+    ry: s * 56,
     rx: c * 15 - 4,
     rz: s * -3,
     o: 0.78 + (c + 1) / 2 * 0.22,
@@ -202,7 +202,11 @@ function heroPose(theta) {
   };
 }
 function stepPose(d) {
-  /* d is the angle from the front slab, 36 degrees per step. The camera
+  /* d is the angle from the front slab, 45 degrees per step now that
+     the ring carries eight slabs. The spacing constants are rescaled
+     by sin36/sin45 from the ten-slab version, so the next and previous
+     slabs land where ANIMATION.md measured them rather than flying
+     further out just because the angle grew. The camera
      sits a little further back than the first pass did, so the front slab
      lands about 600 wide centred on x500 (measured 535-680) instead of
      swelling towards the left edge, and the taller spacing puts the next
@@ -211,15 +215,15 @@ function stepPose(d) {
   const s = Math.sin(d), c = Math.cos(d);
   const behind = d < 0;
   return {
-    x: STEP.cx + s * 62 - (1 - c) * 46,
-    y: STEP.cy + s * 648,
+    x: STEP.cx + s * 52 - (1 - c) * 24,
+    y: STEP.cy + s * 539,
     z: 500 * c - (behind ? 400 * Math.abs(s) : 55 * Math.abs(s)) - (1 - c) * 110,
     ry: s * -13,
     rx: s * (behind ? 62 : 48),
     rz: s * -6,
     o: behind
-      ? clamp(1.12 - Math.abs(d) / (52 * D2R) * 1.08)
-      : clamp(1.25 - Math.abs(d) / (52 * D2R) * 0.85),
+      ? clamp(1.12 - Math.abs(d) / (65 * D2R) * 1.08)
+      : clamp(1.25 - Math.abs(d) / (65 * D2R) * 0.85),
     b: behind ? Math.abs(s) * 6 : Math.abs(s) * 1.6,
   };
 }
@@ -359,21 +363,21 @@ export default function Scene({ cfg }) {
         const ringIn = portraitAt.current === null ? 0 : clamp((now - portraitAt.current - 420) / 1100);
         cfg.slabs.forEach((slab, i) => {
           const node = slabs.current[i]; if (!node) return;
-          const theta = cfg.offset + idle + i * 36 * D2R;
+          const theta = cfg.offset + idle + i * (360 / cfg.slabs.length) * D2R;
           const A = mobile
-            ? { ...heroPoseMobile(theta, vw, vh), sc: heroSc(vw) * heroScale(slab) }
-            : { ...heroPose(theta), sc: k * heroScale(slab) };
+            ? { ...heroPoseMobile(theta, vw, vh, cfg.orbit || HERO), sc: heroSc(vw) * heroScale(slab) }
+            : { ...heroPose(theta, cfg.orbit || HERO), sc: k * heroScale(slab) };
           let B;
           if (slab.step === undefined) {
             /* Slabs that don't carry a step sweep past the camera. */
             B = mobile
-              ? { ...A, x: vw / 2 + (A.x - vw / 2) * 1.6, y: vh * 0.66 + (A.y - vh * 0.66) * 1.4,
+              ? { ...A, x: vw / 2 + (A.x - vw / 2) * 1.6, y: A.y + (A.y - vh * ((cfg.orbit || {}).mobileCy ?? 0.605)) * 1.4,
                   z: A.z + 120, o: 0, b: 6, sc: stepSc(vw) }
-              : { ...A, x: A.x + (A.x - HERO.cx) * 1.5, y: A.y + (A.y - HERO.cy) * 1.3, z: A.z + 250, o: 0, b: 6 };
+              : { ...A, x: A.x + (A.x - (cfg.orbit || HERO).cx) * 1.5, y: A.y + (A.y - (cfg.orbit || HERO).cy) * 1.3, z: A.z + 250, o: 0, b: 6 };
           } else {
             B = mobile
-              ? stepPoseMobile((slab.step - stepPos) * 36 * D2R, vw, vh)
-              : { ...stepPose((slab.step - stepPos) * 36 * D2R), sc: k };
+              ? stepPoseMobile((slab.step - stepPos) * 45 * D2R, vw, vh)
+              : { ...stepPose((slab.step - stepPos) * 45 * D2R), sc: k };
             if (slab.kind === 'chart') B = { ...B, y: B.y + (mobile ? (vh < 720 ? -16 : 0) : 24) };
           }
           /* The ring holds its hero shape while the copy fades and the

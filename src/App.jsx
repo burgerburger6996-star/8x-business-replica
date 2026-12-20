@@ -148,6 +148,7 @@ const SLAB_ICONS = {
   people: <><circle cx="9" cy="8.5" r="3.6"/><path d="M3 20c.8-3.6 3.2-5.4 6-5.4s5.2 1.8 6 5.4M16 5.6a3.6 3.6 0 0 1 0 5.8M18.4 15c1.5.8 2.5 2.4 2.9 5"/></>,
   doc: <><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19M9 12.5h6.5M9 16.5h6.5"/></>,
   plane: <><path d="M21 3 10.2 13.8M21 3l-6.8 18-3.9-7.2L3 9.8z"/></>,
+  bars: <><path d="M4 20h16M7 20v-6M12 20V9M17 20v-9"/></>,
 };
 export function SlabIcon({ kind }) {
   if (kind === 'x') return <span className="slab-ico black"><Xg s={20} dark={false} /></span>;
@@ -199,21 +200,23 @@ export const STEPS = [
   ['Live', 'Live on LinkedIn and X.', 'Posted from their own account, to their own audience, at the time you agreed.'],
   ['Results', 'See what it did.', 'Clicks, reach and demo requests, counted for every creator and every post.'],
 ];
-/* Verified ring order, 36 degrees apart. Five of the slabs carry a step,
-   the rest sweep past the camera during the dolly. */
+/* Eight slabs, 45 degrees apart. The original ring also carries two
+   tall creator photos and a city tile; the user asked for that kind of
+   photo gone, since the tall shape breaks the wide glass rhythm, and
+   one text tag takes their place. Five of the slabs carry a step, the
+   rest sweep past the camera during the dolly. */
 const BRAND_SCENE = {
   badge: 'B2B creators on LinkedIn and X',
   headline: 'The voices buyers trust.',
   brands: true,
-  /* Minus 34 degrees, not 28: at 28 the city slab (index 9, 352 degrees)
-     started dead centre front across Riya's lower face and chest, the
-     problem /creator had. Here +48K reach carries the front low behind
-     the CTAs, Booked and the chart flank it, and the city sits out on
-     the left edge. A minute of idle orbit turns the ring about 33
-     degrees, which brings Booked to the front and leaves the city low
-     on her left, so no photo slab is parked centre front at load or
-     after a minute sitting still. */
-  offset: -34 * Math.PI / 180,
+  /* Minus 18 degrees: Booked and +48K reach flank the front low, below
+     her chin, the chart sits out on her right at cheek height, and
+     nothing parks centre front across her face at load. */
+  offset: -18 * Math.PI / 180,
+  /* Centred on her face: nose about x1000, cheeks y545, chin y715,
+     hair top y255. The front card crosses below her chin and the back
+     cards pass behind her hair. */
+  orbit: { cx: 1000, cy: 552, rx: 470, ry: 225, rz: 110, mobileCy: 0.610 },
   portrait: { src: `${import.meta.env.BASE_URL}generated/hero.webp`, x: 712, y: 252, w: 562 },
   /* Phone frame: width x viewport width, top x viewport height. */
   mobilePortrait: { w: 1.10, top: 0.29 },
@@ -228,11 +231,9 @@ const BRAND_SCENE = {
       stats: [['People reached', '48,210'], ['Demo requests', '37'], ['Posts live', '3']] },
     T('liveX', 'x', 'Live on X', 'Posted at 12:30'),
     T('liveLI', 'plane', 'Live on LinkedIn', 'Posted at 9:00', { step: 3 }),
-    { id: 'daniel', kind: 'photo', who: 'daniel', w: 192, h: 234 },
-    { id: 'helen', kind: 'photo', who: 'helen', w: 192, h: 234 },
+    T('demos', 'bars', '37 demo requests', 'From 3 posts live'),
     T('approved', 'tick', 'Approved', 'Draft signed off', { step: 2 }),
     T('brief', 'doc', 'Brief sent', 'One product, their words', { step: 0 }),
-    { id: 'city', kind: 'city', w: 178, h: 218 },
   ],
   steps: STEPS.map(([rail, h, intro], i) => ({ rail, h, intro, card: <StepCard n={i} /> })),
 };
