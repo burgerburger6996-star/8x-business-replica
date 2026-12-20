@@ -107,6 +107,49 @@ condensed and mono faces. Online, the real 8x files and Google Fonts load
 first and none of those fallbacks appear. Judge type weight and photography
 from the deployed page, not from the screenshots.
 
+## Hero ring geometry, the no-overlap trade-off
+
+The measured ring and a ring with clear gaps can't both hold in DOM. Ten
+slabs 36 degrees apart put neighbouring centres about 305px apart at the
+front, while a 410px slab at the old depth projected to about 510px wide
+through the perspective, so the front slabs sat on top of each other and
+the sides collided vertically. The original is WebGL with a longer lens,
+so its measured projection doesn't reproduce from the same radii here.
+
+No-overlap won. The cylinder is wider and taller than the measured
+ellipse (rx 640, ry 260, centre 995,560; the ring now spans about
+x350 to 1638 and y223 to 914 against a measured x425 to 1565, y255 to
+865), the depth is halved to rz 150 so perspective stops inflating the
+front, and a spread curve pushes centres away from the front, back and
+sides where neighbours bunch up. Slabs also carry a hero-only scale by
+kind, text 0.81, chart 0.57, photo and city 0.68, which the dolly
+restores to full size, so the steps keep their measured slab. The front
+text slab lands about 362 by 138, a little under the measured 390 to
+480 wide, and the ring reads a touch sparser than the original. That's
+the cost of clear gaps.
+
+The transition needed its own fix. Blending every slab to its step pose
+from the first pixel of scroll made slabs cross each other mid-dolly
+even though neither end pose overlaps. The ring now holds its hero
+shape while the copy fades and the portrait sinks, distant step slabs
+leave early and come back as their step approaches, and only then does
+the camera move, which also matches the original, where Brief is
+essentially alone in frame by about 0.7vh.
+
+Phones got the same treatment at 390 by 844: a wider and taller ring,
+less depth, and smaller hero slabs (0.31 base scale), since the front
+slabs still touched at the old size. Step copy comes in later there so
+it doesn't sit over slabs that are still travelling.
+
+Verification wasn't screenshots alone. I projected every slab outline,
+curved slices and slab back included, through a full revolution in
+2-degree steps and tested all 45 pairs at every angle, for both pages
+on desktop and phone. Zero overlaps. Forced-angle screenshots back that
+up: six angles on the home hero, the creators hero, six transition
+points, steps 1 and 2, and the same set at phone width, in
+`screenshots/ring/`. Both pages measure zero horizontal overflow at
+390px.
+
 ## Checks run
 
 I built it, served the production build and screenshotted it at 1920 by
