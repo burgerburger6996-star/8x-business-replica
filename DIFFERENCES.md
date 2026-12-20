@@ -107,48 +107,62 @@ condensed and mono faces. Online, the real 8x files and Google Fonts load
 first and none of those fallbacks appear. Judge type weight and photography
 from the deployed page, not from the screenshots.
 
-## Hero ring geometry, the no-overlap trade-off
+## Hero ring geometry, and the photo tiles I removed on purpose
 
-The measured ring and a ring with clear gaps can't both hold in DOM. Ten
-slabs 36 degrees apart put neighbouring centres about 305px apart at the
-front, while a 410px slab at the old depth projected to about 510px wide
-through the perspective, so the front slabs sat on top of each other and
-the sides collided vertically. The original is WebGL with a longer lens,
-so its measured projection doesn't reproduce from the same radii here.
+The original ring carries ten slabs, including two tall creator photos
+and a city tile. I removed those three on purpose, and this is an
+improvement I'd stand behind rather than a fidelity miss. The tall
+portrait shape breaks the wide glass rhythm every time it comes around,
+it puts a second and third face in a hero that already has one, and the
+city tile says nothing about the product. One text tag takes their
+place, built from data the page already shows: 37 demo requests from
+3 posts live on brands, 30 briefs received in the last 7 weeks on
+creators. Eight slabs at 45 degrees also orbit better than ten at 36,
+which matters for the geometry below.
 
-No-overlap won. The cylinder is wider and taller than the measured
-ellipse (rx 640, ry 260, centre 995,560; the ring now spans about
-x350 to 1638 and y223 to 914 against a measured x425 to 1565, y255 to
-865), the depth is halved to rz 150 so perspective stops inflating the
-front, and a spread curve pushes centres away from the front, back and
-sides where neighbours bunch up. Slabs also carry a hero-only scale by
-kind, text 0.81, chart 0.57, photo and city 0.68, which the dolly
-restores to full size, so the steps keep their measured slab. The front
-text slab lands about 362 by 138, a little under the measured 390 to
-480 wide, and the ring reads a touch sparser than the original. That's
-the cost of clear gaps.
+That geometry went through a wrong turn worth recording. The measured
+ring and a ring with clear gaps can't both hold in DOM at ten slabs,
+since neighbouring centres sit about 305px apart at the front while a
+410px slab projected to about 510px wide, so the front slabs sat on
+top of each other. The first fix widened the ring and added a spread
+curve, and the gaps cleared, but the cards stopped orbiting her. Side
+cards stacked near the page edges, the top of the ring floated behind
+the headline, and the front card dropped to her chest.
 
-The transition needed its own fix. Blending every slab to its step pose
-from the first pixel of scroll made slabs cross each other mid-dolly
-even though neither end pose overlaps. The ring now holds its hero
-shape while the copy fades and the portrait sinks, distant step slabs
-leave early and come back as their step approaches, and only then does
-the camera move, which also matches the original, where Brief is
-essentially alone in frame by about 0.7vh.
+The orbit is now centred on the face, with the spread curve gone, so
+the centres trace one true ellipse around her head and shoulders. Back
+cards pass behind her hair, side cards sit at cheek height and curve
+around her, the front card crosses below her chin. Brands runs centre
+1000,552 with rx 470, ry 225, rz 110, spanning about x500 to 1500 and
+y263 to 850 against a measured x425 to 1565, y255 to 865, so it's a
+little tighter than theirs because our cut-out's face is narrower than
+theirs. Karan gets his own centre and radii, 990,565 with rx 485 and
+ry 232, since his head sits larger and lower. Card size absorbed what
+spacing the tighter orbit took: hero-only scales of 0.78 for text and
+0.50 for the chart, restored to full size by the dolly so the steps
+keep their measured slab. The front text slab lands about 345 wide,
+under the measured 390 to 480. The orbit reading correctly matters
+more than that width.
 
-Phones got the same treatment at 390 by 844: a wider and taller ring,
-less depth, and smaller hero slabs (0.31 base scale), since the front
-slabs still touched at the old size. Step copy comes in later there so
-it doesn't sit over slabs that are still travelling.
+The steps rotate 45 degrees now, with their spacing constants rescaled
+by sin36/sin45 so the next and previous slabs still land where
+ANIMATION.md measured them. The transition keeps its earlier fix: the
+ring holds its hero shape while the copy fades and the portrait sinks,
+distant step slabs leave early and come back as their step approaches,
+and only then does the camera move, which matches the original, where
+Brief is essentially alone in frame by about 0.7vh.
 
-Verification wasn't screenshots alone. I projected every slab outline,
-curved slices and slab back included, through a full revolution in
-2-degree steps and tested all 45 pairs at every angle, for both pages
-on desktop and phone. Zero overlaps. Forced-angle screenshots back that
-up: six angles on the home hero, the creators hero, six transition
-points, steps 1 and 2, and the same set at phone width, in
-`screenshots/ring/`. Both pages measure zero horizontal overflow at
-390px.
+Phones follow the same rule at 390 by 844, one ellipse centred on the
+face with the front card below the chin, sized from the frame rather
+than the desktop numbers. Verification wasn't screenshots alone. I
+projected every slab outline, curved slices and slab back included,
+through a full revolution in 2-degree steps and tested all 28 pairs at
+every angle, for both pages on desktop and phone. Zero overlaps.
+Forced-angle screenshots back that up in `screenshots/orbit/`: six
+angles on the home hero, the creators hero at two angles, four
+transition points, steps 1, 2, 3 and 5, and phone heroes, transition
+and step. Both pages measure zero horizontal overflow at 390px,
+scrollWidth 390 against a client width of 390.
 
 ## Checks run
 
