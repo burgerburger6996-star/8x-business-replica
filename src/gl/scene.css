@@ -1,0 +1,4 @@
+/* The WebGL canvas sits under the hero copy and over the body's own
+   gradient, which it leaves visible wherever nothing is drawn. Copy,
+   rail, CTAs and the brands bar stay DOM above it, as they were. */
+.scene-gl{position:absolute;left:0;top:0;z-index:1;display:block;pointer-events:none}
