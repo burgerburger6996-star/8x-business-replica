@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CREATORS, FAQS, TOOLS, FAN, byId } from './data.js';
+import Scene, { T } from './scene.jsx';
+import CreatorPage from './creator.jsx';
+import { SnapChart, MorphDots, MorphBars } from './widgets.jsx';
 
 /* ---------- shared bits ---------- */
 export function Img({ c, className, alt }) {
@@ -8,13 +11,13 @@ export function Img({ c, className, alt }) {
 }
 /* Dashboard images come from the live site. Offline, the gradient under
    them stays visible instead of a broken image. */
-function DashImg({ name, className = '' }) {
+export function DashImg({ name, className = '' }) {
   return <span className={`dash-img ${className}`}>
     <img src={`https://8x.business/orchid/dash2/${name}.webp`} alt="" loading="lazy"
       onError={(e) => { e.currentTarget.style.display = 'none'; }} />
   </span>;
 }
-function Reveal({ children, className = '', delay = 0, as: Tag = 'div' }) {
+export function Reveal({ children, className = '', delay = 0, as: Tag = 'div' }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current; if (!el) return;
@@ -25,24 +28,24 @@ function Reveal({ children, className = '', delay = 0, as: Tag = 'div' }) {
   }, []);
   return <Tag ref={ref} className={`reveal ${className}`} style={{ transitionDelay: `${delay}ms` }}>{children}</Tag>;
 }
-const In = ({ s = 18 }) => (
+export const In = ({ s = 18 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4.5" fill="#0A66C2"/><path fill="#fff" d="M6.9 9.6H4.2V19h2.7V9.6zM5.5 8.2a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM19.8 13.7c0-2.6-1.4-4.3-3.8-4.3-1.4 0-2.2.7-2.7 1.3V9.6H10.6V19h2.7v-5c0-1.2.6-2 1.7-2 1 0 1.6.7 1.6 2v5h2.7l.5-5.3z"/></svg>
 );
-const Xg = ({ s = 15, dark = true }) => (
+export const Xg = ({ s = 15, dark = true }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true">{dark && <rect width="24" height="24" rx="5" fill="#111"/>}<path fill={dark ? '#fff' : 'currentColor'} d="M17.2 4h2.5l-5.5 6.3L20.7 20h-5l-4-5.2L7.2 20H4.6l5.9-6.8L4 4h5.2l3.6 4.7L17.2 4zm-.9 14.4h1.4L8.4 5.5H6.9l9.4 12.9z"/></svg>
 );
-const Plat = ({ p, s = 17 }) => p === 'X' ? <Xg s={s} /> : <In s={s} />;
-const Check = ({ s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9E4FF"/><path d="m8 12.5 2.6 2.6L16.2 9.4" stroke="#8B5CF6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
-const Logo = ({ mini }) => mini
+export const Plat = ({ p, s = 17 }) => p === 'X' ? <Xg s={s} /> : <In s={s} />;
+export const Check = ({ s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9E4FF"/><path d="m8 12.5 2.6 2.6L16.2 9.4" stroke="#8B5CF6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+export const Logo = ({ mini }) => mini
   ? <span className="logo mini">8x</span>
   : <span className="logo" aria-label="8x Business"><span className="logo-8">8x</span><span className="logo-b">BUSINESS</span></span>;
-const CTAs = ({ className = '', variant = 'dark' }) => (
+export const CTAs = ({ className = '', variant = 'dark' }) => (
   <div className={`ctas ${className}`}>
     <a className={`btn ${variant === 'final' ? 'white' : 'dark'}`} href="#voices">Start a campaign</a>
     <a className={`btn ${variant === 'dark' ? 'white' : 'glass-btn'}`} href="#run">Book a call</a>
   </div>
 );
-const Avatars = ({ ids, sm }) => (
+export const Avatars = ({ ids, sm }) => (
   <span className="stack">{ids.map(id => <Img key={id} c={byId[id]} className={`avatar ${sm ? 'sm' : ''}`} />)}</span>
 );
 
@@ -54,7 +57,7 @@ function curveAt(pts, t) {
   const s = (1 - Math.cos(f * Math.PI)) / 2;
   return pts[i] + (pts[Math.min(pts.length - 1, i + 1)] - pts[i]) * s;
 }
-function DottedChart({ w = 340, h = 110, pts, area = true, colour = '#8B5CF6', peak, className = '' }) {
+export function DottedChart({ w = 340, h = 110, pts, area = true, colour = '#8B5CF6', peak, className = '' }) {
   const dots = [];
   const step = w / Math.round(w / 10);
   for (let x = 4; x <= w - 4; x += step) {
@@ -70,7 +73,7 @@ function DottedChart({ w = 340, h = 110, pts, area = true, colour = '#8B5CF6', p
     </svg>
   );
 }
-const CLICK_PTS = [0.86, 0.82, 0.76, 0.79, 0.62, 0.38, 0.18, 0.27, 0.22, 0.14, 0.10];
+export const CLICK_PTS = [0.86, 0.82, 0.76, 0.79, 0.62, 0.38, 0.18, 0.27, 0.22, 0.14, 0.10];
 
 /* ---------- header ---------- */
 const ICONS = [
@@ -91,13 +94,14 @@ const TOOL_DESC = ['Bold, italic and lists for your posts', 'A rough idea in, on
 function MenuRow({ t, d, i = 0 }) {
   return <a className="menu-row" href="#steps"><span className="menu-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d={ICONS[i % ICONS.length]} stroke="#8B5CF6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span><b>{t}</b><small>{d}</small></span></a>;
 }
-function Header() {
+export function Header({ page = 'brands' }) {
   const [open, setOpen] = useState(null);
   return (
     <header className="header">
-      <a href="#top" className="h-logo"><Logo /></a>
+      <a href="/" className="h-logo"><Logo /></a>
       <nav className="glass switch" aria-label="Switch side">
-        <a className="on" href="#top">For brands</a><a href="#sides">For creators</a>
+        <a className={page === 'brands' ? 'on' : ''} href="/">For brands</a>
+        <a className={page === 'creator' ? 'on' : ''} href="/creator">For creators</a>
       </nav>
       <nav className="glass main-nav" aria-label="Main" onMouseLeave={() => setOpen(null)}>
         {['Platform', 'Resources'].map(m => (
@@ -129,8 +133,10 @@ function Header() {
       </nav>
       <div className="h-right">
         <a className="login" href="#top">Log in</a>
-        <a className="btn white sm" href="#run">Book a call</a>
-        <a className="btn dark sm" href="#voices">Start a campaign</a>
+        {page === 'brands'
+          ? <><a className="btn white sm" href="#run">Book a call</a>
+              <a className="btn dark sm" href="#voices">Start a campaign</a></>
+          : <a className="btn dark sm" href="#rate">Join as a creator</a>}
       </div>
     </header>
   );
@@ -143,7 +149,7 @@ const SLAB_ICONS = {
   doc: <><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19M9 12.5h6.5M9 16.5h6.5"/></>,
   plane: <><path d="M21 3 10.2 13.8M21 3l-6.8 18-3.9-7.2L3 9.8z"/></>,
 };
-function SlabIcon({ kind }) {
+export function SlabIcon({ kind }) {
   if (kind === 'x') return <span className="slab-ico black"><Xg s={20} dark={false} /></span>;
   if (kind === 'tick') return <span className="slab-ico lime"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="m5 13 4.5 4.5L19 7.5" stroke="#111" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>;
   return (
@@ -152,126 +158,8 @@ function SlabIcon({ kind }) {
     </span>
   );
 }
-/* Verified ring order. The steps zoom into this same ring. */
-const RING = ['booked', 'reach', 'chart', 'liveX', 'liveLI', 'daniel', 'helen', 'approved', 'brief', 'city'];
-function Slab({ id, tall }) {
-  if (id === 'daniel' || id === 'helen') {
-    const c = byId[id];
-    return <div className="slab slab-photo"><Img c={c} /><span className="slab-caption"><b>{c.name}</b><small>{c.role}</small></span></div>;
-  }
-  if (id === 'city') return (
-    <div className="slab slab-photo city-slab">
-      <svg className="skyline" viewBox="0 0 220 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#8A6FE8"/><stop offset=".62" stopColor="#E88FB8"/><stop offset="1" stopColor="#FFB066"/>
-        </linearGradient></defs>
-        <rect width="220" height="260" fill="url(#dusk)"/>
-        <circle cx="168" cy="150" r="20" fill="#FFE3B3" opacity=".9"/>
-        <path fill="#2A1A6E" d="M0 260V150h22v-34h18v58h14V96h20v44h12V78h8V64h5v14h8v72h16V108h20v42h13V88h19v62h15V122h18v138z"/>
-        <g fill="#FFD98A">{Array.from({ length: 46 }).map((_, i) => <rect key={i} x={6 + (i * 37) % 206} y={130 + (i * 53) % 112} width="3" height="4" opacity=".9" />)}</g>
-      </svg>
-      <DashImg name="launch" className="city" />
-    </div>);
-  if (id === 'chart') return (
-    <div className={`slab slab-chart ${tall ? 'tall' : ''}`}>
-      <div className="slab-chart-head">
-        <span><small>Link clicks, this week</small><b className="slab-big">1,284</b></span>
-        <span className="slab-delta">+18%</span>
-      </div>
-      <DottedChart w={360} h={tall ? 128 : 105} pts={CLICK_PTS} peak={[0.62]} />
-      <div className="slab-chart-foot"><span>12 May</span><b>Thu 14 May · 312 clicks</b><span>18 May</span></div>
-      {tall && <div className="slab-chart-stats">
-        <span><small>People reached</small><b>48,210</b></span>
-        <span><small>Demo requests</small><b>37</b></span>
-        <span><small>Posts live</small><b>3</b></span>
-      </div>}
-    </div>
-  );
-  const rows = {
-    booked: ['calendar', 'Booked', 'Creator confirmed'],
-    reach: ['people', '+48K reach', 'This week'],
-    liveX: ['x', 'Live on X', 'Posted at 12:30'],
-    liveLI: ['plane', 'Live on LinkedIn', 'Posted at 9:00'],
-    approved: ['tick', 'Approved', 'Draft signed off'],
-    brief: ['doc', 'Brief sent', 'One product, their words'],
-  };
-  const [icon, top, sub] = rows[id];
-  return (
-    <div className="slab slab-text">
-      <SlabIcon kind={icon} />
-      <span className="grow"><b>{top}</b><small>{sub}</small></span>
-      {id === 'booked' && <Avatars ids={['riya', 'daniel', 'helen']} sm />}
-      {id === 'brief' && <span className="slab-chips"><In s={18} /><Xg s={18} /></span>}
-    </div>
-  );
-}
-
-/* ---------- hero ---------- */
-function Hero() {
-  const wrap = useRef(null), portrait = useRef(null), back = useRef(null), front = useRef(null), cards = useRef([]);
-  useEffect(() => {
-    let raf; const t0 = performance.now();
-    const tick = (now) => {
-      const el = wrap.current; let p = 0;
-      if (el) {
-        const total = el.offsetHeight - innerHeight;
-        p = Math.min(1, Math.max(0, -el.getBoundingClientRect().top / Math.max(1, total)));
-      }
-      const fade = Math.max(0, 1 - p * 2);
-      [back.current, front.current].forEach(n => {
-        if (n) { n.style.opacity = String(fade); n.style.transform = `translateY(${-p * 60}px)`; }
-      });
-      if (portrait.current)
-        portrait.current.style.transform = `translateX(-50%) translateY(${p * 34}px) scale(${1 + p * 0.15})`;
-      /* The portrait lands first, then the ring fades in around her. A full
-         revolution takes about 150 seconds, estimated from a 30s watch. */
-      const ringIn = Math.min(1, Math.max(0, (now - t0 - 650) / 1100));
-      const a = -0.35 + ((now - t0) / 150000) * Math.PI * 2;
-      const zoom = 1 + p * 0.15;
-      cards.current.forEach((c, i) => {
-        if (!c) return;
-        const t = a + (i / RING.length) * Math.PI * 2;
-        const z = Math.cos(t), s = Math.sin(t);
-        const x = s * 700 * zoom;
-        const y = (z * 162 + s * 42) * zoom + p * 34;
-        const sc = (0.60 + (z + 1) / 2 * 0.46) * zoom;
-        c.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px) rotateY(${-s * 26}deg) rotateX(${z * 4}deg) scale(${sc})`;
-        c.style.filter = `blur(${Math.max(0, 0.15 - z) * 3.2}px)`;
-        c.style.opacity = String(ringIn * (0.55 + (z + 1) / 2 * 0.45));
-        c.style.zIndex = z > 0.08 ? 6 : 3;
-      });
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return (
-    <section className="hero" id="top" ref={wrap}>
-      <div className="hero-pin">
-        <div className="hero-glow" />
-        <div className="hero-back" ref={back}>
-          <p className="badge glass"><In s={17} /><Xg s={17} /> B2B creators on LinkedIn and X</p>
-          <h1 className="display">The voices buyers trust.</h1>
-        </div>
-        {RING.map((id, i) => (
-          <div key={id} className="orbit-slot" ref={el => cards.current[i] = el}><Slab id={id} /></div>
-        ))}
-        <img className="hero-portrait" ref={portrait} src={`${import.meta.env.BASE_URL}generated/hero.webp`} alt="" />
-        <div className="hero-front" ref={front}>
-          <p className="hero-sub">Founders, operators and experts post about your product on LinkedIn and X, in their own words. You approve every post before it goes live.</p>
-          <CTAs className="hero-ctas" variant="glass" />
-          <div className="brands">
-            <p>Brands on 8x</p>
-            <div><span className="wm wispr">Wispr Flow</span><span className="wm jack">Jack &amp; Jill</span><span className="wm kylon">Kylon</span><span className="wm mate">Mate</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ---------- steps ---------- */
-function StepCard({ n }) {
+export function StepCard({ n }) {
   if (n === 0) return (
     <div className="card step-card">
       <div className="sc-head"><span><small>Brief</small><b>Northwind Analytics</b></span><span className="chips"><i><In s={15} /> LinkedIn</i><i><Xg s={15} /> X</i></span></div>
@@ -304,106 +192,40 @@ function StepCard({ n }) {
     </div><CTAs className="step-ctas" /></>
   );
 }
-const STEPS = [
+export const STEPS = [
   ['Brief', 'Send one brief.', 'Say what you sell and who it is for. Each creator writes the post in their own words.'],
   ['Pick', 'Pick the voices.', 'Founders, operators and experts, sorted by the buyers they reach. Book the ones your customers already follow.'],
   ['Approve', 'Approve every draft.', 'You read every post before it goes out. Ask for a change, or sign it off.'],
   ['Live', 'Live on LinkedIn and X.', 'Posted from their own account, to their own audience, at the time you agreed.'],
   ['Results', 'See what it did.', 'Clicks, reach and demo requests, counted for every creator and every post.'],
 ];
-/* The steps zoom into the hero ring and scroll-rotate it. Each step puts
-   one slab large and flat at centre-left, the next warped below it and
-   the previous one small and blurred at the top. */
-const SLOTS = {
-  front: { x: -40, y: 6, s: 1.58, o: 1, b: 0, rx: 0, ry: 0, z: 5 },
-  below: { x: -10, y: 335, s: 1.22, o: 0.82, b: 1.2, rx: 38, ry: -7, z: 3 },
-  top: { x: -80, y: -305, s: 0.78, o: 0.62, b: 3.4, rx: -16, ry: 9, z: 2 },
-  goneDown: { x: 30, y: 620, s: 1.0, o: 0, b: 4, rx: 55, ry: -12, z: 1 },
-  goneUp: { x: -110, y: -560, s: 0.6, o: 0, b: 5, rx: -24, ry: 14, z: 1 },
+/* Verified ring order, 36 degrees apart. Five of the slabs carry a step,
+   the rest sweep past the camera during the dolly. */
+const BRAND_SCENE = {
+  badge: 'B2B creators on LinkedIn and X',
+  headline: 'The voices buyers trust.',
+  brands: true,
+  offset: 28 * Math.PI / 180,
+  portrait: { src: `${import.meta.env.BASE_URL}generated/hero.webp`, x: 712, y: 252, w: 562 },
+  ctas: [['Start a campaign', '#voices'], ['Book a call', '#run']],
+  railTitle: 'How a campaign runs',
+  sample: 'Sample campaign',
+  slabs: [
+    T('booked', 'calendar', 'Booked', 'Creator confirmed', { step: 1 }),
+    T('reach', 'people', '+48K reach', 'This week'),
+    { id: 'chart', kind: 'chart', w: 364, h: 318, step: 4, label: 'Link clicks, this week', big: '1,284', delta: '+18%',
+      foot: ['12 May', 'Thu 14 May · 312 clicks', '18 May'],
+      stats: [['People reached', '48,210'], ['Demo requests', '37'], ['Posts live', '3']] },
+    T('liveX', 'x', 'Live on X', 'Posted at 12:30'),
+    T('liveLI', 'plane', 'Live on LinkedIn', 'Posted at 9:00', { step: 3 }),
+    { id: 'daniel', kind: 'photo', who: 'daniel', w: 192, h: 234 },
+    { id: 'helen', kind: 'photo', who: 'helen', w: 192, h: 234 },
+    T('approved', 'tick', 'Approved', 'Draft signed off', { step: 2 }),
+    T('brief', 'doc', 'Brief sent', 'One product, their words', { step: 0 }),
+    { id: 'city', kind: 'city', w: 178, h: 218 },
+  ],
+  steps: STEPS.map(([rail, h, intro], i) => ({ rail, h, intro, card: <StepCard n={i} /> })),
 };
-const ARRANGEMENTS = [
-  { brief: 'front', booked: 'below' },
-  { booked: 'front', approved: 'below', brief: 'top' },
-  { approved: 'front', liveLI: 'below', booked: 'top' },
-  { liveLI: 'front', chart: 'below', approved: 'top' },
-  { chart: 'front' },
-];
-const STEP_CARDS = ['brief', 'booked', 'approved', 'liveLI', 'chart'];
-function slotFor(id, step, before) {
-  const named = ARRANGEMENTS[step][id];
-  if (named) return SLOTS[named];
-  return before ? SLOTS.goneDown : SLOTS.goneUp;
-}
-function Steps() {
-  const [active, setActive] = useState(0);
-  const refs = useRef([]), cardRefs = useRef({}), line = useRef(null);
-  useEffect(() => {
-    let raf;
-    const tick = () => {
-      const arts = refs.current.filter(Boolean);
-      if (arts.length === 5) {
-        const mid = innerHeight / 2;
-        const centres = arts.map(el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
-        /* Scroll-linked copy opacity, not a timed reveal. */
-        arts.forEach((el, i) => {
-          const d = Math.abs(centres[i] - mid) / (innerHeight * 0.92);
-          el.style.opacity = String(Math.max(0.12, 1 - d * 1.15));
-        });
-        let f = 0;
-        if (mid <= centres[0]) f = 0;
-        else if (mid >= centres[4]) f = 4;
-        else for (let i = 0; i < 4; i++)
-          if (mid >= centres[i] && mid <= centres[i + 1]) f = i + (mid - centres[i]) / (centres[i + 1] - centres[i]);
-        const i0 = Math.min(3, Math.floor(f)), t = Math.min(1, Math.max(0, f - i0));
-        const e = t * t * (3 - 2 * t);
-        STEP_CARDS.forEach(id => {
-          const node = cardRefs.current[id]; if (!node) return;
-          const first = STEP_CARDS.indexOf(id);
-          const A = slotFor(id, i0, f < first), B = slotFor(id, Math.min(4, i0 + 1), f < first);
-          const mix = (k) => A[k] + (B[k] - A[k]) * e;
-          const chartScale = id === 'chart' ? 0.88 : 1;
-          node.style.transform = `translate(-50%,-50%) translate(${mix('x')}px,${mix('y')}px) rotateX(${mix('rx')}deg) rotateY(${mix('ry')}deg) scale(${mix('s') * chartScale})`;
-          node.style.opacity = String(mix('o'));
-          node.style.filter = `blur(${mix('b')}px)`;
-          node.style.zIndex = Math.round(mix('z'));
-        });
-        if (line.current) line.current.style.width = `${(f + 1) * 20}%`;
-        setActive(prev => { const n = Math.round(f); return prev === n ? prev : n; });
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return (
-    <section className="steps" id="steps">
-      <div className="steps-left">
-        <div className="rail">
-          <p>How a campaign runs</p>
-          <ol>{STEPS.map(([t], i) => <li key={t} className={active === i ? 'on' : ''}><span className="mono">0{i + 1}</span> {t}</li>)}</ol>
-          <div className="rail-line"><i ref={line} /></div>
-        </div>
-        <div className="step-visual">
-          {STEP_CARDS.map(id => (
-            <div key={id} className="step-slot" ref={el => cardRefs.current[id] = el}>
-              <Slab id={id} tall={id === 'chart'} />
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="steps-right">
-        {STEPS.map(([, h, intro], i) => (
-          <article key={h} ref={el => refs.current[i] = el} className="step">
-            <p className="eyebrow"><span className="mono">0{i + 1} / 05</span> · Sample campaign</p>
-            <h2 className="display step-h">{h}</h2>
-            <p className="intro">{intro}</p>
-            <StepCard n={i} />
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 /* ---------- voices ---------- */
 function Voices() {
@@ -451,7 +273,7 @@ function Voices() {
 }
 
 /* ---------- dashboard ---------- */
-function DotCircle() {
+export function DotCircle() {
   const dots = [], R = 96, step = 11.5;
   for (let y = -R; y <= R; y += step) for (let x = -R; x <= R; x += step) {
     const jx = x + ((Math.round(y / step) % 2) ? step / 2 : 0);
@@ -498,9 +320,15 @@ function Dashboard() {
         <div className="dash-grid">
           <div className="dash-card chart-card">
             <div className="dc-head"><span><small className="dc-eyebrow">Reports</small><b>Link clicks, this week</b></span><span className="chip">Weekly</span></div>
-            <DottedChart w={1060} h={285} pts={CLICK_PTS} peak={[0.62]} className="chart" />
-            <div className="tooltip"><small className="mono">Thu 14 May</small><b className="mono">312 clicks</b><span>Riya's post took off</span></div>
-            <div className="xlabels mono"><span>12 May</span><span>14 May</span><span>16 May</span><span>18 May</span></div>
+            <SnapChart def={2} days={[
+              { label: 'Tue 12 May', short: '12 May', v: 142 },
+              { label: 'Wed 13 May', short: '13 May', v: 186 },
+              { label: 'Thu 14 May', short: '14 May', v: 312, note: "Riya's post took off" },
+              { label: 'Fri 15 May', short: '15 May', v: 248 },
+              { label: 'Sat 16 May', short: '16 May', v: 150 },
+              { label: 'Sun 17 May', short: '17 May', v: 110 },
+              { label: 'Mon 18 May', short: '18 May', v: 136 },
+            ]} />
           </div>
           <div className="dash-side">
             <div className="dash-card">
@@ -518,7 +346,7 @@ function Dashboard() {
             <div className="dash-card">
               <div className="dc-head"><b>Who it reached</b><span className="mono">1 dot ≈ 100 people</span></div>
               <div className="reached">
-                <DotCircle />
+                <MorphDots tip={['Finance leads', '26,400 people']} />
                 <ul>
                   {[['Finance leads', '26,400', '#8B5CF6'], ['Founders', '14,210', '#B49CF5'], ['Operators', '7,600', '#D8C9FA']].map(([k, v, c]) => (
                     <li key={k}><i style={{ background: c }} /><span>{k}</span><b className="mono">{v}</b></li>))}
@@ -528,7 +356,7 @@ function Dashboard() {
           </div>
           <div className="dash-card demo">
             <div className="dc-head"><span><b>Demo requests</b><small>This week</small></span><b className="big-num">37 <span className="delta mono">+9</span></b></div>
-            <DottedChart w={1060} h={130} pts={[0.82, 0.68, 0.52, 0.66, 0.42, 0.42, 0.10]} className="wave" />
+            <MorphBars values={[3, 4, 5, 4, 6, 6, 9]} />
             <div className="wave-labels mono">
               {[3, 4, 5, 4, 6, 6, 9].map((v, i) => <span key={i}><b>{v}</b><small>{'TWT FSSM'.replace(' ', '')[i]}</small></span>)}
             </div>
@@ -577,7 +405,7 @@ function RunIt() {
 }
 
 /* ---------- faq, with the six verified left visuals ---------- */
-function FaqVisual({ n }) {
+export function FaqVisual({ n }) {
   if (n === 0) return (
     <div className="faq-vis photo-vis">
       <Img c={byId.daniel} className="faq-photo" />
@@ -637,7 +465,7 @@ function FaqVisual({ n }) {
       </div>
     </div>);
 }
-function Faq() {
+export function Faq() {
   const [open, setOpen] = useState(0);
   return (
     <section className="section faq" id="faq">
@@ -663,7 +491,7 @@ function Faq() {
 }
 
 /* ---------- two sides, final, footer ---------- */
-function Sides() {
+export function Sides() {
   return (
     <section className="section sides" id="sides">
       <Reveal><h2 className="display h2 big">Two sides. One post.</h2>
@@ -690,7 +518,7 @@ function Sides() {
             <span className="booked-chip"><i>✓</i> Booked by Northwind</span>
             <h3 className="display card-h">Get paid to post.</h3>
             <p>Write in your own words and share it from your own account.</p>
-            <a className="btn white" href="#voices">Join as a creator</a>
+            <a className="btn white" href="/creator">Join as a creator</a>
           </div>
         </Reveal>
       </div>
@@ -698,13 +526,13 @@ function Sides() {
     </section>
   );
 }
-function Final() {
+export function Final({ h, sub, cta }) {
   return (
     <section className="final">
       <Reveal>
-        <h2 className="display final-h">Your buyers are<br/>already reading.</h2>
-        <p className="intro centre">Pick the creators they follow, send one brief and approve every post.</p>
-        <CTAs className="centre-ctas" variant="final" />
+        <h2 className="display final-h">{h || <>Your buyers are<br/>already reading.</>}</h2>
+        <p className="intro centre">{sub || 'Pick the creators they follow, send one brief and approve every post.'}</p>
+        {cta || <CTAs className="centre-ctas" variant="final" />}
       </Reveal>
       <div className="fan">
         {FAN.map((id, i) => { const c = byId[id]; const d = i - 3.5; return (
@@ -717,7 +545,7 @@ function Final() {
     </section>
   );
 }
-function Footer() {
+export function Footer() {
   const cols = [
     ['8x', ['For brands', 'For creators', 'Book a call']],
     ['Free tools', TOOLS],
@@ -735,6 +563,15 @@ function Footer() {
     </footer>
   );
 }
+export function BrandsPage() {
+  return <><Header page="brands" /><main><Scene cfg={BRAND_SCENE} /><Voices /><Dashboard /><RunIt /><Faq /><Sides /><Final /></main><Footer /></>;
+}
 export default function App() {
-  return <><div className="grain" /><Header /><main><Hero /><Steps /><Voices /><Dashboard /><RunIt /><Faq /><Sides /><Final /></main><Footer /></>;
+  const creator = location.pathname.replace(/\/+$/, '') === '/creator';
+  useEffect(() => {
+    document.title = creator
+      ? '8x: Get Paid to Post on LinkedIn and X'
+      : '8x: Sponsor B2B Creator Posts on LinkedIn and X';
+  }, [creator]);
+  return <><div className="grain" />{creator ? <CreatorPage /> : <BrandsPage />}</>;
 }
