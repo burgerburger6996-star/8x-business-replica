@@ -178,7 +178,9 @@ export default function Scene({ cfg }) {
         const sink = ease(seg(p, 0.15, 0.72));
         const dolly = ease(seg(p, 0.18, 0.98));
         const stepPos = clamp(p - 1, 0, 4);
-        const copyIn = seg(p, 0.82, 1.05);
+        /* Full strength by step 1 at rest (p=1). The old .82-1.05 window
+           left the first headline at about 78% where people stop. */
+        const copyIn = seg(p, 0.8, 0.98);
         /* Once the camera is inside the ring, the slab layer is masked
            above the rail. The outgoing slab fades out under the rail
            labels instead of sitting blurred behind the header, which is
@@ -199,12 +201,31 @@ export default function Scene({ cfg }) {
 
         if (heroCopy.current) heroCopy.current.style.opacity = copyFade;
         if (heroCtas.current) heroCtas.current.style.opacity = copyFade;
-        if (brands.current) brands.current.style.opacity = copyFade;
+        if (brands.current) {
+          brands.current.style.opacity = copyFade;
+          /* The design frame letterboxes on taller viewports, which left
+             the brands bar floating about 60px above the bottom at 1080
+             with the portrait's edge showing under it. The bar rides the
+             real viewport bottom instead. */
+          const extra = Math.max(0, vh - (oy + 959 * k));
+          brands.current.style.transform = `translate(${ox}px,${oy + extra}px) scale(${k})`;
+        }
         if (portrait.current) {
           const y = cfg.portrait.y + sink * 760;
-          const sc = (1 + sink * 0.16) * k;
+          /* Grow the cut-out just enough on taller viewports that its
+             bottom always runs past the viewport (and past the brands
+             bar), centred so the face doesn't drift. At 959 the factor
+             is 1 and nothing changes. The mask feather stays as a
+             backstop, it just never gets to show a straight edge. */
+          const img = portrait.current;
+          const hDesign = img.naturalWidth
+            ? cfg.portrait.w * img.naturalHeight / img.naturalWidth : 760;
+          const cover = Math.max(1,
+            (vh + 20 - (oy + cfg.portrait.y * k)) / (hDesign * k));
+          const x = cfg.portrait.x - (cover - 1) * cfg.portrait.w / 2;
+          const sc = (1 + sink * 0.16) * k * cover;
           portrait.current.style.transform =
-            `translate(${ox + cfg.portrait.x * k}px,${oy + y * k}px) scale(${sc})`;
+            `translate(${ox + x * k}px,${oy + y * k}px) scale(${sc})`;
           portrait.current.style.opacity = p > 0.78 ? 0 : 1;
         }
         if (rail.current) rail.current.style.opacity = copyIn;
@@ -214,10 +235,19 @@ export default function Scene({ cfg }) {
         });
         copies.current.forEach((node, i) => {
           if (!node) return;
+          /* A solid plateau, then a short crossfade in place. The old
+             curve held full strength for only 0.18 of a step and had
+             both copies near 6% at the midpoint, so headlines read pale
+             and washed out for most of the scroll. Now one step is fully
+             opaque for about three quarters of its scroll, the two copies
+             trade places over the remaining quarter (half and half only
+             at the exact midpoint, which is right for a crossfade), and
+             there's no vertical drift, since the original crossfades
+             the copy in place. */
           const d = Math.abs(stepPos - i);
-          const o = copyIn * clamp(1 - Math.max(0, d - 0.18) / 0.34);
+          const o = copyIn * (1 - ease(seg(d, 0.38, 0.62)));
           node.style.opacity = o;
-          node.style.transform = `translateY(${(i - stepPos) * 46 * k}px)`;
+          node.style.transform = 'none';
           node.style.pointerEvents = o > 0.6 ? 'auto' : 'none';
           node.style.visibility = o < 0.01 ? 'hidden' : 'visible';
         });

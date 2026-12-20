@@ -205,7 +205,15 @@ const BRAND_SCENE = {
   badge: 'B2B creators on LinkedIn and X',
   headline: 'The voices buyers trust.',
   brands: true,
-  offset: 28 * Math.PI / 180,
+  /* Minus 34 degrees, not 28: at 28 the city slab (index 9, 352 degrees)
+     started dead centre front across Riya's lower face and chest, the
+     problem /creator had. Here +48K reach carries the front low behind
+     the CTAs, Booked and the chart flank it, and the city sits out on
+     the left edge. A minute of idle orbit turns the ring about 33
+     degrees, which brings Booked to the front and leaves the city low
+     on her left, so no photo slab is parked centre front at load or
+     after a minute sitting still. */
+  offset: -34 * Math.PI / 180,
   portrait: { src: `${import.meta.env.BASE_URL}generated/hero.webp`, x: 712, y: 252, w: 562 },
   ctas: [['Start a campaign', '#voices'], ['Book a call', '#run']],
   railTitle: 'How a campaign runs',
