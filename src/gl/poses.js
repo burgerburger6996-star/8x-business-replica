@@ -174,8 +174,21 @@ export function slabPose(cfg, slab, i, frame) {
      about 0.7vh. */
   const distant = slab.step === undefined ? 1
     : 1 - seg(dolly, 0.03, 0.30) * seg(Math.abs(slab.step - stepPos), 1.12, 1.65);
-  pose.o = lerp(A.o, B.o, move) * ringIn * distant
-    * (slab.step === undefined ? 1 - seg(dolly, 0.10, 0.55) : 1);
+  /* Step poses don't depend on the idle angle at all, so the steps
+     always start on the first card wherever the orbit had got to. The
+     transition is the part that needed care once the orbit got faster
+     and stopped unwinding: from an arbitrary angle, the second step
+     card travels straight through the first on its way in. So while
+     the camera is moving, only the front step card stays visible,
+     which is what the original shows anyway, and its neighbours fade
+     back in as the dolly lands and they're already near their final
+     poses. Non-step slabs also leave a little earlier, since one of
+     them could otherwise sweep across the front card at some angles. */
+  const transit = slab.step === undefined ? 1
+    : 1 - seg(dolly, 0.03, 0.30) * (1 - seg(dolly, 0.82, 1))
+      * seg(Math.abs(slab.step - stepPos), 0.55, 0.95);
+  pose.o = lerp(A.o, B.o, move) * ringIn * distant * transit
+    * (slab.step === undefined ? 1 - seg(dolly, 0.08, 0.42) : 1);
   pose.theta = theta;
   return pose;
 }
