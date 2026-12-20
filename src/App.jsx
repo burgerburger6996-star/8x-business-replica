@@ -215,6 +215,8 @@ const BRAND_SCENE = {
      after a minute sitting still. */
   offset: -34 * Math.PI / 180,
   portrait: { src: `${import.meta.env.BASE_URL}generated/hero.webp`, x: 712, y: 252, w: 562 },
+  /* Phone frame: width x viewport width, top x viewport height. */
+  mobilePortrait: { w: 1.10, top: 0.29 },
   ctas: [['Start a campaign', '#voices'], ['Book a call', '#run']],
   railTitle: 'How a campaign runs',
   sample: 'Sample campaign',

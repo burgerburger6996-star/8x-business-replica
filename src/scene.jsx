@@ -100,24 +100,103 @@ function CurvedSlab({ slab }) {
 
 /* ---------- the scene ---------- */
 /* Measured hero ring: ellipse 1140x610 including the slabs, centre
-   995,560. Slab centres therefore run about 500 each way and 228 up and
-   down, with depth doing the rest through the perspective. */
-const HERO = { cx: 995, cy: 566, rx: 518, ry: 202, rz: 320 };
+   995,560, front slab 390-480 wide. Those numbers can't all hold at
+   once in DOM, and trying to hold them is what made the front slabs sit
+   on top of each other. Ten slabs 36 degrees apart put neighbouring
+   centres about 305px apart horizontally at the front, while a 410px
+   slab at z320 projects to about 510px wide through the perspective,
+   so Booked, +48K reach and the chart were bound to collide whatever
+   the layering did. The sides collided too, vertically: neighbouring
+   centres there are only about 125px apart in y, less than a slab is
+   tall. The original is WebGL with a longer lens and genuinely lit
+   glass, so its measured projection doesn't reproduce from the same
+   radii here.
+
+   No-overlap wins, and this is the trade-off. The cylinder is wider
+   and taller (rx 640, ry 260 against a measured ellipse that implies
+   roughly 500 and 225), the depth is halved so perspective stops
+   inflating the front, and slabs carry a hero-only scale by kind that
+   the dolly restores to full size for the steps, so the steps keep
+   their measured slab. The spread curve below pushes centres away
+   from the front, back and sides, where neighbours bunch up. Checked
+   by projecting every slab outline through a full revolution: no pair
+   overlaps at any angle, and the front text slab lands about 362x138,
+   a little under the measured 390-480. */
+const HERO = { cx: 995, cy: 560, rx: 640, ry: 260, rz: 150 };
+/* (v - a*v^3)/(1-a) keeps the extremes where they were while moving
+   intermediate centres outward, which is exactly where the gaps were
+   missing. */
+const SPREAD = 0.14;
+const spread = (v) => (v - SPREAD * v ** 3) / (1 - SPREAD);
+/* Tall slabs need the most help, since the sides collide vertically. */
+const heroScale = (slab) => slab.kind === 'chart' ? 0.57
+  : slab.kind === 'text' ? 0.81 : 0.68;
 /* Steps: the camera sits inside the ring looking at the left half. The
    front slab is large and flat at centre-left, the next one curved and
    cut by the bottom of the viewport, the previous small and blurred at
    the top. */
 const STEP = { cx: 500, cy: 522 };
 
+/* Phone layout (<=820px wide). The desktop design frame scaled to a
+   390px phone leaves 20px headlines and 12px buttons, so on phones the
+   scene is laid out in real viewport pixels instead: copy and CTAs at
+   full size from the mobile CSS block, the portrait sized to the frame,
+   and the ring re-centred on it. The steps stack rail, front slab, then
+   copy underneath, so all three fit one phone screen. Poses carry a
+   scale (sc) so slabs can grow as the camera dollies in. Desktop poses
+   set sc to the design scale and map exactly as before. */
+/* 0.31, not 0.40: at 0.40 the phone front slabs still touched even
+   after the desktop spread curve, since a 390px frame gives the ring
+   far less room than the slab width wants. */
+const heroSc = (vw) => clamp(vw / 390 * 0.31, 0.25, 0.46);
+const stepSc = (vw) => clamp(vw / 390 * 0.54, 0.44, 0.70);
+function heroPoseMobile(theta, vw, vh) {
+  const s = Math.sin(theta), c = Math.cos(theta);
+  return {
+    x: vw / 2 + spread(s) * Math.min(vw * 0.47, 215),
+    y: vh * 0.66 + spread(c) * Math.min(vh * 0.20, 180) + s * 5,
+    z: c * 70,
+    ry: s * 62, rx: c * 15 - 4, rz: s * -3,
+    o: 0.78 + (c + 1) / 2 * 0.22,
+    b: Math.max(0, 0.1 - c) * 2.6,
+    sc: heroSc(vw),
+  };
+}
+function stepPoseMobile(d, vw, vh) {
+  const s = Math.sin(d), c = Math.cos(d);
+  const behind = d < 0;
+  const cy = clamp(vh * 0.282, 180, 252);
+  const spacing = clamp(vh * 0.31, 205, 275);
+  /* Non-front slabs fade harder than on desktop: the next slab sits
+     behind the step copy on a phone, and at desktop opacity it fights
+     the headline. The front slab is untouched. */
+  const fade = 1 - 0.45 * Math.min(1, Math.abs(s) / 0.588);
+  return {
+    x: vw / 2 + s * 24 - (1 - c) * 18,
+    y: cy + s * spacing,
+    z: 260 * c - (behind ? 170 * Math.abs(s) : 30 * Math.abs(s)) - (1 - c) * 70,
+    ry: s * -13,
+    rx: s * (behind ? 62 : 48),
+    rz: s * -6,
+    o: (behind
+      ? clamp(1.12 - Math.abs(d) / (52 * D2R) * 1.08)
+      : clamp(1.25 - Math.abs(d) / (52 * D2R) * 0.85)) * fade,
+    b: behind ? Math.abs(s) * 6 : Math.abs(s) * 1.6,
+    /* Shorter phones get a smaller slab so rail, slab and copy stack
+       still fits one screen. */
+    sc: stepSc(vw) * clamp(vh / 844, 0.72, 1),
+  };
+}
+
 function heroPose(theta) {
   const s = Math.sin(theta), c = Math.cos(theta);
   return {
-    x: HERO.cx + s * HERO.rx,
-    y: HERO.cy + c * HERO.ry + s * 26,
+    x: HERO.cx + spread(s) * HERO.rx,
+    y: HERO.cy + spread(c) * HERO.ry + s * 6,
     z: c * HERO.rz,
-    ry: s * 68,
+    ry: s * 62,
     rx: c * 15 - 4,
-    rz: s * -5,
+    rz: s * -3,
     o: 0.78 + (c + 1) / 2 * 0.22,
     b: Math.max(0, 0.1 - c) * 2.6,
   };
@@ -159,10 +238,11 @@ export default function Scene({ cfg }) {
       const el = wrap.current;
       if (el) {
         const vw = innerWidth, vh = innerHeight;
+        const mobile = vw <= 820;
         const k = Math.min(vw / 1920, vh / 959);
         const ox = (vw - 1920 * k) / 2, oy = (vh - 959 * k) / 2;
         if (stage.current) {
-          stage.current.style.perspective = `${1500 * k}px`;
+          stage.current.style.perspective = mobile ? '1000px' : `${1500 * k}px`;
           stage.current.style.setProperty('--k', k);
           stage.current.style.setProperty('--ox', `${ox}px`);
           stage.current.style.setProperty('--oy', `${oy}px`);
@@ -180,20 +260,26 @@ export default function Scene({ cfg }) {
         const stepPos = clamp(p - 1, 0, 4);
         /* Full strength by step 1 at rest (p=1). The old .82-1.05 window
            left the first headline at about 78% where people stop. */
-        const copyIn = seg(p, 0.8, 0.98);
+        /* Phones bring the step copy in earlier: the stacked layout
+           leaves the lower half empty mid-dolly otherwise. */
+        const copyIn = mobile ? seg(p, 0.66, 0.92) : seg(p, 0.8, 0.98);
         /* Once the camera is inside the ring, the slab layer is masked
            above the rail. The outgoing slab fades out under the rail
            labels instead of sitting blurred behind the header, which is
            how the original reads. The mask is gone in the hero. */
         {
-          const top = lerp(-80, 318, ease(seg(p, 0.62, 1.0)));
-          const a = oy + top * k, b = oy + (top + 26) * k;
+          /* On phones the mask ends under the stacked rail instead. */
+          const top = mobile
+            ? lerp(-80, 148, ease(seg(p, 0.62, 1.0)))
+            : lerp(-80, 318, ease(seg(p, 0.62, 1.0)));
+          const a = mobile ? top : oy + top * k;
+          const b = mobile ? top + 22 : oy + (top + 26) * k;
           const m = `linear-gradient(to bottom, transparent ${a.toFixed(1)}px, black ${b.toFixed(1)}px)`;
           slabLayers.current.forEach(layer => {
             if (!layer) return;
             layer.style.webkitMaskImage = m;
             layer.style.maskImage = m;
-            layer.style.perspective = `${1500 * k}px`;
+            layer.style.perspective = mobile ? '1000px' : `${1500 * k}px`;
           });
         }
         if (portraitAt.current === null && portrait.current?.complete && portrait.current.naturalWidth)
@@ -208,9 +294,21 @@ export default function Scene({ cfg }) {
              with the portrait's edge showing under it. The bar rides the
              real viewport bottom instead. */
           const extra = Math.max(0, vh - (oy + 959 * k));
-          brands.current.style.transform = `translate(${ox}px,${oy + extra}px) scale(${k})`;
+          brands.current.style.transform = mobile
+            ? 'none'
+            : `translate(${ox}px,${oy + extra}px) scale(${k})`;
         }
-        if (portrait.current) {
+        if (portrait.current && mobile) {
+          /* Sized to the phone frame from the page config: width as a
+             multiple of the viewport (shoulders may crop at the edges,
+             as they do on desktop), top as a fraction of its height. */
+          const mp = cfg.mobilePortrait || { w: 1.1, top: 0.29 };
+          const wPx = Math.min(vw * mp.w, 540, vh * 0.66);
+          const sc = wPx / cfg.portrait.w * (1 + sink * 0.10);
+          portrait.current.style.transform =
+            `translate(${(vw - wPx) / 2}px,${vh * mp.top + sink * vh * 0.62}px) scale(${sc})`;
+          portrait.current.style.opacity = p > 0.78 ? 0 : 1;
+        } else if (portrait.current) {
           const y = cfg.portrait.y + sink * 760;
           /* Grow the cut-out just enough on taller viewports that its
              bottom always runs past the viewport (and past the brands
@@ -262,28 +360,60 @@ export default function Scene({ cfg }) {
         cfg.slabs.forEach((slab, i) => {
           const node = slabs.current[i]; if (!node) return;
           const theta = cfg.offset + idle + i * 36 * D2R;
-          const A = heroPose(theta);
+          const A = mobile
+            ? { ...heroPoseMobile(theta, vw, vh), sc: heroSc(vw) * heroScale(slab) }
+            : { ...heroPose(theta), sc: k * heroScale(slab) };
           let B;
           if (slab.step === undefined) {
             /* Slabs that don't carry a step sweep past the camera. */
-            B = { ...A, x: A.x + (A.x - HERO.cx) * 1.5, y: A.y + (A.y - HERO.cy) * 1.3, z: A.z + 250, o: 0, b: 6 };
+            B = mobile
+              ? { ...A, x: vw / 2 + (A.x - vw / 2) * 1.6, y: vh * 0.66 + (A.y - vh * 0.66) * 1.4,
+                  z: A.z + 120, o: 0, b: 6, sc: stepSc(vw) }
+              : { ...A, x: A.x + (A.x - HERO.cx) * 1.5, y: A.y + (A.y - HERO.cy) * 1.3, z: A.z + 250, o: 0, b: 6 };
           } else {
-            B = stepPose((slab.step - stepPos) * 36 * D2R);
-            if (slab.kind === 'chart') B = { ...B, y: B.y + 24 };
+            B = mobile
+              ? stepPoseMobile((slab.step - stepPos) * 36 * D2R, vw, vh)
+              : { ...stepPose((slab.step - stepPos) * 36 * D2R), sc: k };
+            if (slab.kind === 'chart') B = { ...B, y: B.y + (mobile ? (vh < 720 ? -16 : 0) : 24) };
           }
-          const m = (key) => lerp(A[key], B[key], dolly);
-          const o = m('o') * ringIn * (slab.step === undefined ? 1 - seg(dolly, 0.22, 0.72) : 1);
-          const f = 1500 / (1500 - m('z'));
-          const px = 998 + (m('x') - 998) / f, py = 499 + (m('y') - 499) / f;
-          node.style.transform =
-            `translate(${ox + px * k}px,${oy + py * k}px) translateZ(${m('z') * k}px) ` +
-            `rotateX(${m('rx')}deg) rotateY(${m('ry')}deg) rotateZ(${m('rz')}deg) scale(${k})`;
+          /* The ring holds its hero shape while the copy fades and the
+             portrait sinks, then the camera moves. Blending poses from
+             the first pixel of scroll made slabs cross each other
+             mid-transition even though neither end pose overlaps. */
+          const move = ease(seg(dolly, 0.22, 1));
+          const m = (key) => lerp(A[key], B[key], move);
+          /* Distant step slabs leave during the dolly and come back as
+             their step approaches. Interpolating all five to their step
+             poses at once made Approved, Live and the chart pile into
+             each other mid-transition, where the original has Brief
+             alone in frame by about 0.7vh. */
+          const distant = slab.step === undefined ? 1
+            : 1 - seg(dolly, 0.03, 0.30) * seg(Math.abs(slab.step - stepPos), 1.12, 1.65);
+          const o = m('o') * ringIn * distant
+            * (slab.step === undefined ? 1 - seg(dolly, 0.10, 0.55) : 1);
+          if (mobile) {
+            /* Real pixels, perspective 1000, origin at the centre. The
+               centre is pre-compensated for the perspective divide so
+               the slab lands where the pose says. */
+            const f = 1000 / (1000 - m('z'));
+            const px = vw / 2 + (m('x') - vw / 2) / f, py = vh / 2 + (m('y') - vh / 2) / f;
+            node.style.transform =
+              `translate(${px}px,${py}px) translateZ(${m('z')}px) ` +
+              `rotateX(${m('rx')}deg) rotateY(${m('ry')}deg) rotateZ(${m('rz')}deg) scale(${m('sc')})`;
+            node.style.setProperty('--blur', `${m('b').toFixed(2)}px`);
+          } else {
+            const f = 1500 / (1500 - m('z'));
+            const px = 998 + (m('x') - 998) / f, py = 499 + (m('y') - 499) / f;
+            node.style.transform =
+              `translate(${ox + px * k}px,${oy + py * k}px) translateZ(${m('z') * k}px) ` +
+              `rotateX(${m('rx')}deg) rotateY(${m('ry')}deg) rotateZ(${m('rz')}deg) scale(${m('sc')})`;
+            node.style.setProperty('--blur', `${(m('b') * k).toFixed(2)}px`);
+          }
           node.style.setProperty('--o', o.toFixed(3));
-          node.style.setProperty('--blur', `${(m('b') * k).toFixed(2)}px`);
           /* Two layers, one either side of the portrait, because a
              single masked layer can't interleave with it. A slab only
              changes layer when it crosses the portrait's depth. */
-          const layer = slabLayers.current[m('z') > 40 ? 1 : 0];
+          const layer = slabLayers.current[m('z') > (mobile ? 18 : 40) ? 1 : 0];
           if (layer && node.parentNode !== layer) layer.appendChild(node);
           node.style.zIndex = Math.round(1000 + m('z'));
           node.style.visibility = o < 0.01 ? 'hidden' : 'visible';
@@ -296,7 +426,7 @@ export default function Scene({ cfg }) {
   }, [cfg]);
 
   return (
-    <section className="scene" id="top" ref={wrap}>
+    <section className={`scene ${cfg.brands ? 'has-brands' : 'no-brands'}`} id="top" ref={wrap}>
       <div className="scene-pin">
         <div className="scene-stage" ref={stage}>
           <div className="hero-glow" />
@@ -323,7 +453,7 @@ export default function Scene({ cfg }) {
             </div>
           </div>
           {cfg.brands && (
-            <div className="design" ref={brands} style={{zIndex:8}}><div className="brands-bar">
+            <div className="design brands-design" ref={brands} style={{zIndex:8}}><div className="brands-bar">
               <p>Brands on 8x</p>
               <span className="wm wispr"><i className="wm-bars"><em/><em/><em/><em/></i>Flow</span>
               <span className="wm jack">Jack &amp; Jill</span>

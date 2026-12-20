@@ -67,6 +67,9 @@ const CREATOR_SCENE = {
      bar to cut it. */
   offset: -2 * Math.PI / 180,
   portrait: { src: `${import.meta.env.BASE_URL}generated/hero-karan.webp`, x: 668, y: 236, w: 648 },
+  /* Phone frame: wider and lower than brands, since this cut-out is
+     shorter and there is no brands bar to run it under. */
+  mobilePortrait: { w: 1.24, top: 0.30 },
   ctas: [['Join as a creator', '#rate'], ['See how it works', '#steps']],
   railTitle: 'How you get paid',
   sample: 'Sample creator',
