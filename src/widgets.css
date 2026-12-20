@@ -1,0 +1,118 @@
+/* Dashboard dot widgets. Imported from widgets.jsx, which the bundler
+   reaches before styles.css, so selectors here carry enough weight to
+   win on specificity rather than order. */
+
+/* Who it reached. The screenshot gives the blob the whole card with the
+   legend underneath, so that's the default. On the creators page the
+   same card sits in the wide column, and there a container query puts
+   the legend back beside the blob instead of leaving it stranded. */
+.dash-card:has(> .reached) { container-type: inline-size; }
+.dash .dash-card .reached {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.dash .dash-card .reached .morph-wrap {
+  position: relative;
+  width: min(410px, 100%);
+  margin: 0 auto;
+  flex: none;
+}
+.dash .morph-canvas { display: block; width: 100%; aspect-ratio: 410 / 322; }
+.dash .morph-avatar {
+  position: absolute;
+  left: 0; top: 0;
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  background: #B9AEEA;
+  border: 3px solid #fff;
+  box-shadow: 0 8px 22px rgba(43, 32, 110, .22);
+  pointer-events: none;
+  will-change: transform;
+}
+.dash .dash-card .reached .morph-tip {
+  left: auto; right: 2%;
+  top: 0;
+  opacity: 0;
+  transition: none;
+  z-index: 3;
+}
+.dash .dash-card .reached ul {
+  width: 100%;
+  gap: 11px;
+  padding: 10px 4px 2px;
+  font-size: 14.5px;
+}
+@container (min-width: 690px) {
+  .dash .dash-card .reached { flex-direction: row; align-items: center; gap: 34px; }
+  .dash .dash-card .reached .morph-wrap { width: 430px; margin: 0; }
+  .dash .dash-card .reached ul { flex: 1; padding: 0; }
+}
+
+/* Demo requests and briefs received. Title, then the big number under it
+   on the left with the delta as a violet pill on the right, matching the
+   screenshot rather than crowding the number into the header row. */
+.dash .dash-card:has(> .morph-bars) .dc-head {
+  display: block;
+  position: relative;
+  margin-bottom: 6px;
+}
+.dash .dash-card:has(> .morph-bars) .dc-head > span > b { font-size: 16.5px; }
+.dash .dash-card:has(> .morph-bars) .dc-head small { margin-top: 3px; font-size: 13.5px; }
+.dash .dash-card:has(> .morph-bars) .big-num {
+  display: block;
+  font-size: 58px !important;
+  line-height: 1;
+  margin-top: 8px;
+}
+.dash .dash-card:has(> .morph-bars) .big-num .delta {
+  position: absolute;
+  right: 0; bottom: 8px;
+  background: var(--violet);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 7px 15px;
+  border-radius: 999px;
+}
+.dash .morph-bars { display: block; width: 100%; height: 238px; }
+.dash .dash-card .wave-labels { padding: 8px 24px 0; }
+.dash .dash-card .wave-labels span { width: 36px; }
+
+/* Area chart. The canvas carries the band, guide and marker, so the old
+   SVG transitions have nothing left to do. */
+.dash .chart-card { display: flex; flex-direction: column; }
+.dash .snap { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.dash .snap-canvas { display: block; width: 100%; flex: 1; min-height: 320px; }
+.dash .snap .snap-tip {
+  transform: translate(-50%, calc(-100% - 15px));
+  transition: left .24s cubic-bezier(.22, .61, .36, 1), top .24s cubic-bezier(.22, .61, .36, 1);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 3;
+}
+.dash .snap .xlabels { padding: 9px 14px 0; }
+
+/* Rate slider dot matrix, which lives in creator.jsx. Only its fill
+   motion changes here: dots swell slightly as they light, so dragging a
+   slider feels like filling rather than switching. */
+.rate-card .dot-matrix i {
+  transform: scale(.8);
+  transition: background .32s ease, transform .32s cubic-bezier(.22, .61, .36, 1);
+}
+.rate-card .dot-matrix i.lit { transform: scale(1); }
+
+@media (max-width: 820px) {
+  .dash .morph-bars { height: 208px; }
+  .dash .snap-canvas { min-height: 262px; flex: none; height: 262px; }
+  .dash .morph-avatar { width: 48px; height: 48px; }
+  .dash .dash-card:has(> .morph-bars) .big-num { font-size: 50px !important; }
+  .dash .dash-card .reached .morph-wrap { width: min(340px, 100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash .snap .snap-tip,
+  .rate-card .dot-matrix i { transition: none; }
+}

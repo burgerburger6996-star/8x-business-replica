@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Scene, { T } from './scene.jsx';
-import { Header, Footer, Sides, Final, Reveal, Img, DashImg, In, Xg, Plat, Avatars, Logo, FaqVisual } from './App.jsx';
+import { Header, Footer, Sides, Final, Reveal, Img, DashImg, In, Xg, Plat, Avatars, Logo, FaqVisual, DottedChart } from './App.jsx';
 import { SnapChart, MorphDots, MorphBars } from './widgets.jsx';
 import { byId } from './data.js';
 
@@ -42,8 +42,8 @@ function StepCardC({ n }) {
     </div>);
   return (
     <><div className="stat-cards">
-      {[['Earned this month', '$1,920', '+$480'], ['People reached', '32,760', '+14%'], ['Link clicks', '412', '+22%']].map(([k, v, d]) => (
-        <div className="card stat-card" key={k}><small>{k}</small><b>{v}</b><span className="delta mono">{d}</span></div>))}
+      {[['Earned this month', '$1,920', '+$480', [0.88, 0.84, 0.7, 0.72, 0.52, 0.4, 0.24, 0.12]], ['People reached', '32,760', '+14%', [0.8, 0.72, 0.66, 0.58, 0.44, 0.34, 0.24, 0.16]], ['Link clicks', '412', '+22%', [0.84, 0.7, 0.78, 0.55, 0.62, 0.4, 0.3, 0.12]]].map(([k, v, d, pts]) => (
+        <div className="card stat-card" key={k}><small>{k}</small><b>{v}</b><span className="delta mono">{d}</span><DottedChart w={150} h={52} pts={pts} /></div>))}
     </div>
     <div className="ctas step-ctas"><a className="btn dark" href="#rate">Join as a creator</a></div></>
   );
@@ -118,7 +118,7 @@ function WhoBooks() {
               <h3>{name}</h3><p>{what}</p>
               <div className="voice-foot">
                 <span><b className="mono">{pay}</b><small>Per post</small></span>
-                <span><Plat p={plat} s={17} /><small>{plat}</small></span>
+                <span className="plat-stat"><Plat p={plat} s={17} /><small>{plat}</small></span>
                 <span className="voice-actions"><a className="book" href="#rate">Join</a></span>
               </div>
             </div>
@@ -172,7 +172,7 @@ function Earnings() {
           <div className="dash-card">
             <div className="dc-head"><b>Who read you</b><span className="mono">1 dot ≈ 70 people</span></div>
             <div className="reached">
-              <MorphDots tip={['Finance leads', '16,400 people']} />
+              <MorphDots tip={['Finance leads', '16,400 people']} avatars={['sofia', 'priya', 'marcus']} />
               <ul>
                 {[['Finance leads', '16,400', '#8B5CF6'], ['Founders', '9,800', '#B49CF5'], ['Operators', '6,560', '#D8C9FA']].map(([k, v, c]) => (
                   <li key={k}><i style={{ background: c }} /><span>{k}</span><b className="mono">{v}</b></li>))}
@@ -181,20 +181,35 @@ function Earnings() {
           </div>
           <div className="dash-card">
             <div className="dc-head"><span><b>Briefs received</b><small>Last 7 weeks</small></span><b className="big-num">30 <span className="delta mono">+8</span></b></div>
-            <MorphBars values={[2, 3, 2, 4, 5, 6, 8]} h={150} />
+            <MorphBars values={[2, 3, 2, 4, 5, 6, 8]} />
+            <div className="wave-labels mono">
+              {[2, 3, 2, 4, 5, 6, 8].map((v, i) => <span key={i}><b>{v}</b><small>W{i + 1}</small></span>)}
+            </div>
           </div>
-          <div className="dash-card">
-            <div className="dc-head"><b>Latest posts</b></div>
-            {posts.map(([t, b, p]) => (
-              <div className="camp-row" key={t}>
-                <span className="grow"><b>{t}</b><small>{b}</small></span>
-                <Plat p={p} /><b className="mono">$480</b><span className="pill lime">Paid</span>
-              </div>))}
-          </div>
-          <div className="dash-card">
+          <div className="dash-card clicks-post">
             <div className="dc-head"><b>Clicks by post</b><span className="mono">Total 412</span></div>
-            {[['Northwind', 148], ['Halden', 112], ['Kestwick', 84], ['Pellion', 68]].map(([k, v]) => (
-              <div className="bar-row" key={k}><span>{k}</span><i><em style={{ width: `${v / 148 * 100}%` }} /></i><b className="mono">{v}</b></div>))}
+            <div className="bar-list">
+              {[['Northwind', 148], ['Halden', 112], ['Kestwick', 84], ['Pellion', 68]].map(([k, v]) => (
+                <div className="bar-row" key={k}>
+                  <span><span>{k}</span><b className="mono">{v}</b></span>
+                  <i><em style={{ width: `${v / 148 * 100}%` }} /></i>
+                </div>))}
+            </div>
+          </div>
+          {/* Same three-column rhythm as the brands dashboard: the wide
+              column belongs to the chart alone, the dot cards stay
+              roughly square, and the latest posts run full width as
+              tiles instead of leaving a half-empty row. */}
+          <div className="dash-card latest-card">
+            <div className="dc-head"><b>Latest posts</b><span className="mono">4 posts live · On time</span></div>
+            <div className="post-tiles">
+              {posts.map(([t, b, pl]) => (
+                <div className="post-tile" key={t}>
+                  <span className="post-top"><Plat p={pl} s={18} /><span className="pill lime">Paid</span></span>
+                  <b>{t}</b><small>{b} · {pl}</small>
+                  <span className="post-pay"><b className="mono">$480</b><small>Per post</small></span>
+                </div>))}
+            </div>
           </div>
         </div>
       </Reveal>
@@ -216,13 +231,13 @@ function Rate() {
         <div className="rate-controls">
           <label>
             <span>Rate per post <b className="mono">${rate.toLocaleString()}</b></span>
-            <input type="range" min="100" max="1500" step="10" value={rate}
+            <input type="range" min="100" max="1500" step="10" value={rate} style={{ '--fill': `${(rate - 100) / 14}%` }}
               onChange={e => setRate(+e.target.value)} aria-label="Rate per post in dollars" />
             <small className="mono"><span>$100</span><span>$1,500</span></small>
           </label>
           <label>
             <span>Posts a month <b className="mono">{posts}</b></span>
-            <input type="range" min="1" max="12" step="1" value={posts}
+            <input type="range" min="1" max="12" step="1" value={posts} style={{ '--fill': `${(posts - 1) / 11 * 100}%` }}
               onChange={e => setPosts(+e.target.value)} aria-label="Posts a month" />
             <small className="mono"><span>1</span><span>12</span></small>
           </label>

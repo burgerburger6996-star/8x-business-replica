@@ -22,10 +22,14 @@ export function Reveal({ children, className = '', delay = 0, as: Tag = 'div' })
   useEffect(() => {
     const el = ref.current; if (!el) return;
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { el.classList.add('in'); io.disconnect(); }
+      if (!e.isIntersecting) return;
+      el.classList.add('in'); io.disconnect();
+      /* The stagger delay is for the reveal only. Left in place it also
+         delays every hover transition on the card, which reads as lag. */
+      setTimeout(() => { el.style.transitionDelay = '0ms'; }, delay + 850);
     }, { threshold: 0.12, rootMargin: '0px 0px -12% 0px' });
     io.observe(el); return () => io.disconnect();
-  }, []);
+  }, [delay]);
   return <Tag ref={ref} className={`reveal ${className}`} style={{ transitionDelay: `${delay}ms` }}>{children}</Tag>;
 }
 export const In = ({ s = 18 }) => (
@@ -35,7 +39,7 @@ export const Xg = ({ s = 15, dark = true }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true">{dark && <rect width="24" height="24" rx="5" fill="#111"/>}<path fill={dark ? '#fff' : 'currentColor'} d="M17.2 4h2.5l-5.5 6.3L20.7 20h-5l-4-5.2L7.2 20H4.6l5.9-6.8L4 4h5.2l3.6 4.7L17.2 4zm-.9 14.4h1.4L8.4 5.5H6.9l9.4 12.9z"/></svg>
 );
 export const Plat = ({ p, s = 17 }) => p === 'X' ? <Xg s={s} /> : <In s={s} />;
-export const Check = ({ s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E9E4FF"/><path d="m8 12.5 2.6 2.6L16.2 9.4" stroke="#8B5CF6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+export const Check = ({ s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="m8 12.5 2.6 2.6L16.2 9.4" stroke="#8B5CF6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 export const Logo = ({ mini }) => mini
   ? <span className="logo mini">8x</span>
   : <span className="logo" aria-label="8x Business"><span className="logo-8">8x</span><span className="logo-b">BUSINESS</span></span>;
@@ -103,9 +107,12 @@ export function Header({ page = 'brands' }) {
         <a className={page === 'brands' ? 'on' : ''} href="/">For brands</a>
         <a className={page === 'creator' ? 'on' : ''} href="/creator">For creators</a>
       </nav>
-      <nav className="glass main-nav" aria-label="Main" onMouseLeave={() => setOpen(null)}>
+      <nav className="glass main-nav" aria-label="Main" onMouseLeave={() => setOpen(null)}
+        onKeyDown={(e) => { if (e.key === 'Escape') setOpen(null); }}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(null); }}>
         {['Platform', 'Resources'].map(m => (
-          <button key={m} className={open === m ? 'on' : ''} onMouseEnter={() => setOpen(m)} onFocus={() => setOpen(m)}>
+          <button key={m} className={open === m ? 'on' : ''} aria-expanded={open === m} aria-haspopup="true"
+            onMouseEnter={() => setOpen(m)} onFocus={() => setOpen(m)} onClick={() => setOpen(open === m ? null : m)}>
             {m}<svg className="chev" width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/></svg>
           </button>
         ))}
@@ -242,6 +249,12 @@ const BRAND_SCENE = {
 function Voices() {
   const [filter, setFilter] = useState('All');
   const [saved, setSaved] = useState(new Set());
+  /* The review found the filter reflowing instantly. The grid used to be
+     keyed by filter, which remounted every card and replayed the 800ms
+     reveal on each click. Cards reveal once on scroll, then filtering
+     just reflows them. */
+  const [touched, setTouched] = useState(false);
+  const pick = (f) => { setTouched(true); setFilter(f); };
   const shown = CREATORS.filter(c => filter === 'All' || c.cat === filter || c.platform === filter);
   const toggle = (id) => setSaved(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   return (
@@ -250,16 +263,16 @@ function Voices() {
         <Reveal><h2 className="display h2">Meet the voices.</h2>
           <div className="filters glass" role="group" aria-label="Filter creators">
             {['All', 'Founders', 'Operators', 'Experts', 'LinkedIn', 'X'].map(f => (
-              <button key={f} aria-pressed={filter === f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
+              <button key={f} aria-pressed={filter === f} className={filter === f ? 'on' : ''} onClick={() => pick(f)}>
                 {f === 'LinkedIn' ? <><In s={16} /> LinkedIn</> : f === 'X' ? <><Xg s={16} /> X</> : f}
               </button>))}
           </div>
         </Reveal>
         <Reveal delay={100}><p className="intro right-intro">Founders, operators and experts your buyers already follow. We vet every one and check every audience.</p></Reveal>
       </div>
-      <div className="voices-grid" key={filter}>
+      <div className="voices-grid">
         {shown.map((c, i) => (
-          <Reveal as="article" key={c.id} className="voice-card" delay={(i % 4) * 80}>
+          <Reveal as="article" key={c.id} className={`voice-card ${touched ? 'in instant' : ''}`} delay={touched ? 0 : (i % 4) * 80}>
             <Img c={c} className="voice-photo" />
             <span className="reach">{c.reach}</span>
             <button className={`save ${saved.has(c.id) ? 'saved' : ''}`} aria-label={`Save ${c.name}`} aria-pressed={saved.has(c.id)} onClick={() => toggle(c.id)}>
@@ -341,28 +354,31 @@ function Dashboard() {
               { label: 'Mon 18 May', short: '18 May', v: 136 },
             ]} />
           </div>
-          <div className="dash-side">
-            <div className="dash-card">
-              <div className="dc-head"><b>Clicks by creator</b><span className="mono">Total 1,284</span></div>
-              <div className="tiles">
-                {[['riya', 612], ['daniel', 384], ['helen', 288]].map(([id, v]) => (
-                  <div className="tile" key={id}>
-                    <Img c={byId[id]} />
-                    <span>{byId[id].name.split(' ')[0]}</span>
-                    <b className="mono">{v}</b>
-                    <i><em style={{ width: `${v / 612 * 100}%` }} /></i>
-                  </div>))}
-              </div>
+          <div className="dash-card clicks-card">
+            <div className="dc-head"><b>Clicks by creator</b><span className="mono">Total 1,284</span></div>
+            <div className="tiles">
+              {[['riya', 612], ['daniel', 384], ['helen', 288]].map(([id, v]) => (
+                <div className="tile" key={id}>
+                  <Img c={byId[id]} />
+                  <span>{byId[id].name.split(' ')[0]}</span>
+                  <b className="mono">{v}</b>
+                  <i><em style={{ width: `${v / 612 * 100}%` }} /></i>
+                </div>))}
             </div>
-            <div className="dash-card">
-              <div className="dc-head"><b>Who it reached</b><span className="mono">1 dot ≈ 100 people</span></div>
-              <div className="reached">
-                <MorphDots tip={['Finance leads', '26,400 people']} />
-                <ul>
-                  {[['Finance leads', '26,400', '#8B5CF6'], ['Founders', '14,210', '#B49CF5'], ['Operators', '7,600', '#D8C9FA']].map(([k, v, c]) => (
-                    <li key={k}><i style={{ background: c }} /><span>{k}</span><b className="mono">{v}</b></li>))}
-                </ul>
-              </div>
+          </div>
+          {/* The screenshot puts Who it reached, Demo requests and
+              Campaigns across the bottom as three roughly square cards.
+              Demo requests used to sit in the wide chart column, which
+              stretched the dotted wave into a panorama the original
+              never has. */}
+          <div className="dash-card">
+            <div className="dc-head"><b>Who it reached</b><span className="mono">1 dot ≈ 100 people</span></div>
+            <div className="reached">
+              <MorphDots tip={['Finance leads', '26,400 people']} />
+              <ul>
+                {[['Finance leads', '26,400', '#8B5CF6'], ['Founders', '14,210', '#B49CF5'], ['Operators', '7,600', '#D8C9FA']].map(([k, v, c]) => (
+                  <li key={k}><i style={{ background: c }} /><span>{k}</span><b className="mono">{v}</b></li>))}
+              </ul>
             </div>
           </div>
           <div className="dash-card demo">
@@ -372,13 +388,16 @@ function Dashboard() {
               {[3, 4, 5, 4, 6, 6, 9].map((v, i) => <span key={i}><b>{v}</b><small>{'TWT FSSM'.replace(' ', '')[i]}</small></span>)}
             </div>
           </div>
-          <div className="dash-card">
+          <div className="dash-card camps-card">
             <div className="dc-head"><b>Campaigns</b></div>
-            {campaigns.map(([t, n, s, cls, img]) => (
-              <div className="camp-row" key={t}>
-                <DashImg name={img} className="camp-thumb" />
-                <span className="grow"><b>{t}</b><small>{n}</small></span><span className={`pill ${cls}`}>{s}</span>
-              </div>))}
+            <div className="camp-list">
+              {campaigns.map(([t, n, st, cls, img]) => (
+                <div className="camp-tile" key={t}>
+                  <DashImg name={img} className="camp-img" />
+                  <span className={`pill ${cls}`}>{st}</span>
+                  <span className="camp-in"><b>{t}</b><small>{n}</small></span>
+                </div>))}
+            </div>
           </div>
         </div>
       </Reveal>
@@ -519,8 +538,11 @@ export function Sides() {
           <div className="person-row"><Img c={byId.riya} className="avatar lg" /><span className="grow"><b>Riya Menon</b><small>Founder, fintech</small></span><In /></div>
           <p className="draft">Board meetings used to cost me a weekend of spreadsheets. Here is what changed.</p>
           <small className="paid">Paid partnership</small>
-          <div className="centre-metric"><b>1,284</b><span>Link clicks</span></div>
-          <small className="mono">2,140 reactions · 186 comments</small>
+          <div className="centre-metric">
+            <span className="centre-num"><b>1,284</b><span>Link clicks</span></span>
+            <DottedChart w={360} h={86} pts={CLICK_PTS} peak={[0.62]} />
+          </div>
+          <small className="mono centre-foot">2,140 reactions · 186 comments</small>
         </Reveal>
         <Reveal className="side photo tilt-r" delay={200}>
           <Img c={byId.amara} className="run-photo" alt="" />
@@ -548,7 +570,7 @@ export function Final({ h, sub, cta }) {
       <div className="fan">
         {FAN.map((id, i) => { const c = byId[id]; const d = i - 3.5; return (
           <Reveal key={id} className="fan-card" delay={i * 70}>
-            <div style={{ transform: `rotate(${d * 2.7}deg) translateY(${d * d * 7.5}px)` }}>
+            <div style={{ '--r': `${d * 2.7}deg`, '--y': `${d * d * 7.5}px` }}>
               <Img c={c} /><span>{c.name}</span>
             </div>
           </Reveal>); })}
